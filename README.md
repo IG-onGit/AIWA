@@ -127,4 +127,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for all scripts (lint, integration, a11y,
 
 ## License
 
-[MIT](LICENSE) © 2026 Irakli Gzirishvili
+© 2026 Irakli Gzirishvili
+[MIT](LICENSE)
