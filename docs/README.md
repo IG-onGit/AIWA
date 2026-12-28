@@ -1,6 +1,6 @@
 # AIWA technical documentation
 
-AIWA is a VS Code extension (`aiwa-dev.aiwa`, version 0.1.0) that runs multi-agent workflows on top of the locally installed [Claude Code](https://docs.claude.com/en/docs/claude-code) CLI. Agents are Markdown files, workflows are JSON graphs, and a deterministic TypeScript engine spawns one `claude -p` process per agent invocation.
+AIWA is a VS Code extension (`IrakliGzirishvili.aiwa`, version 0.1.0) that runs multi-agent workflows on top of the locally installed [Claude Code](https://docs.claude.com/en/docs/claude-code) CLI. Agents are Markdown files, workflows are JSON graphs, and a deterministic TypeScript engine spawns one `claude -p` process per agent invocation.
 
 This folder describes how the project is built and how it behaves. It is written from the source code; where behaviour was checked by running something, the page says so.
 
