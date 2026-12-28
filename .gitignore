@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.vsix
+.vscode-test/
+.aiwa/
+sessions/
+out/
+_site/
+_site-images.html

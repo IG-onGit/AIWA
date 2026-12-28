@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "id": "research-team",
+  "name": "Research team → executive brief",
+  "description": "Director with three researchers, then an editor",
+  "cover": {
+    "type": "auto"
+  },
+  "settings": {
+    "maxConcurrency": 3,
+    "maxTotalAgentRuns": 30,
+    "onNodeFailure": "stop"
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "type": "start",
+      "position": {
+        "x": 0,
+        "y": 40
+      }
+    },
+    {
+      "id": "dir",
+      "type": "agent",
+      "agentId": "research-director",
+      "position": {
+        "x": 200,
+        "y": 40
+      },
+      "approvalGate": false,
+      "join": "all"
+    },
+    {
+      "id": "mkt",
+      "type": "agent",
+      "agentId": "market-researcher",
+      "position": {
+        "x": 0,
+        "y": 220
+      },
+      "approvalGate": false,
+      "join": "all"
+    },
+    {
+      "id": "tech",
+      "type": "agent",
+      "agentId": "technical-researcher",
+      "position": {
+        "x": 200,
+        "y": 220
+      },
+      "approvalGate": false,
+      "join": "all"
+    },
+    {
+      "id": "risk",
+      "type": "agent",
+      "agentId": "risk-analyst",
+      "position": {
+        "x": 400,
+        "y": 220
+      },
+      "approvalGate": false,
+      "join": "all"
+    },
+    {
+      "id": "ed",
+      "type": "agent",
+      "agentId": "editor",
+      "position": {
+        "x": 440,
+        "y": 40
+      },
+      "approvalGate": true,
+      "join": "all"
+    },
+    {
+      "id": "end",
+      "type": "end",
+      "position": {
+        "x": 660,
+        "y": 40
+      },
+      "outputFormat": "A one-page executive brief in Markdown: headline, 3 key takeaways, recommended next step."
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "start",
+      "target": "dir",
+      "kind": "flow",
+      "targetPort": "left"
+    },
+    {
+      "id": "d1",
+      "source": "dir",
+      "target": "mkt",
+      "kind": "delegate",
+      "targetPort": "top"
+    },
+    {
+      "id": "d2",
+      "source": "dir",
+      "target": "tech",
+      "kind": "delegate",
+      "targetPort": "top"
+    },
+    {
+      "id": "d3",
+      "source": "dir",
+      "target": "risk",
+      "kind": "delegate",
+      "targetPort": "top"
+    },
+    {
+      "id": "e2",
+      "source": "dir",
+      "target": "ed",
+      "kind": "flow",
+      "targetPort": "left"
+    },
+    {
+      "id": "e3",
+      "source": "ed",
+      "target": "end",
+      "kind": "flow",
+      "targetPort": "left"
+    }
+  ]
+}

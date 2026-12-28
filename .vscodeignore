@@ -1,0 +1,11 @@
+**
+!dist/**
+!media/**
+!package.json
+!package.nls*.json
+!README.md
+!CHANGELOG.md
+!LICENSE
+!node_modules/tree-kill/**
+!node_modules/yaml/**
+!node_modules/zod/**

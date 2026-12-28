@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AIWA documentation</title>
+    <meta name="description" content="Technical documentation for AIWA, the multi-agent workflow extension for VS Code." />
+    <link rel="icon" type="image/svg+xml" href="../assets/logo.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png" />
+    <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
+    <meta name="theme-color" content="#0f0d18" />
+    <script>
+      document.documentElement.classList.add('js');
+    </script>
+    <link rel="stylesheet" href="../assets/site.css" />
+    <link rel="stylesheet" href="viewer.css" />
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to the documentation</a>
+    <header class="topbar">
+      <div class="inner">
+        <button class="icon-btn" id="menu" type="button" aria-expanded="true" aria-controls="sidebar" aria-label="Hide the menu">
+          <span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>
+        </button>
+        <a class="brand" href="../" aria-label="AIWA home"><img src="../assets/logo.svg" alt="AIWA" /></a>
+        <nav aria-label="Site">
+          <a href="../">Home</a>
+          <a href="#/README" aria-current="page">Docs</a>
+          <a class="btn small" href="https://github.com/IG-onGit/AIWA">GitHub</a>
+        </nav>
+      </div>
+    </header>
+    <div class="backdrop" id="backdrop" aria-hidden="true"></div>
+    <div class="layout">
+      <nav class="sidebar" id="sidebar" aria-label="Documentation"></nav>
+      <main id="content" tabindex="-1"><p class="loading">Loading…</p></main>
+    </div>
+    <noscript
+      ><p style="padding: 20px">
+        The documentation viewer needs JavaScript. The same files are on
+        <a href="https://github.com/IG-onGit/AIWA/tree/main/docs">GitHub</a>.
+      </p></noscript
+    >
+    <script src="../assets/marked.umd.js"></script>
+    <script type="module" src="viewer.js"></script>
+  </body>
+</html>

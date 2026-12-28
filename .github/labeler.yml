@@ -1,0 +1,8 @@
+engine: [{ changed-files: [{ any-glob-to-any-file: 'src/engine/**' }] }]
+cli: [{ changed-files: [{ any-glob-to-any-file: 'src/claude/**' }] }]
+permissions: [{ changed-files: [{ any-glob-to-any-file: 'src/permissions/**' }] }]
+webview: [{ changed-files: [{ any-glob-to-any-file: 'webview/**' }] }]
+tests: [{ changed-files: [{ any-glob-to-any-file: 'test/**' }] }]
+docs: [{ changed-files: [{ any-glob-to-any-file: ['**/*.md', 'docs/**', 'examples/**'] }] }]
+ci: [{ changed-files: [{ any-glob-to-any-file: ['.github/**', '.husky/**'] }] }]
+dependencies: [{ changed-files: [{ any-glob-to-any-file: ['package.json', 'package-lock.json'] }] }]

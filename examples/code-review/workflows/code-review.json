@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "id": "code-review",
+  "name": "Code review team",
+  "description": "Lead + three specialist reviewers",
+  "cover": {
+    "type": "auto"
+  },
+  "settings": {
+    "maxConcurrency": 3,
+    "maxTotalAgentRuns": 30,
+    "onNodeFailure": "stop"
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "type": "start",
+      "position": {
+        "x": 0,
+        "y": 40
+      }
+    },
+    {
+      "id": "lead",
+      "type": "agent",
+      "agentId": "review-lead",
+      "position": {
+        "x": 200,
+        "y": 40
+      },
+      "approvalGate": false,
+      "join": "all"
+    },
+    {
+      "id": "sec",
+      "type": "agent",
+      "agentId": "security-reviewer",
+      "position": {
+        "x": 60,
+        "y": 220
+      },
+      "approvalGate": false,
+      "join": "all"
+    },
+    {
+      "id": "perf",
+      "type": "agent",
+      "agentId": "performance-reviewer",
+      "position": {
+        "x": 260,
+        "y": 220
+      },
+      "approvalGate": false,
+      "join": "all"
+    },
+    {
+      "id": "style",
+      "type": "agent",
+      "agentId": "style-reviewer",
+      "position": {
+        "x": 460,
+        "y": 220
+      },
+      "approvalGate": false,
+      "join": "all"
+    },
+    {
+      "id": "end",
+      "type": "end",
+      "position": {
+        "x": 520,
+        "y": 40
+      },
+      "outputFormat": "A Markdown review with the sections: Summary, Blocking issues, Suggestions. End with a single line \"Verdict: approve\" or \"Verdict: request changes\"."
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "start",
+      "target": "lead",
+      "kind": "flow",
+      "targetPort": "left"
+    },
+    {
+      "id": "d1",
+      "source": "lead",
+      "target": "sec",
+      "kind": "delegate",
+      "targetPort": "top"
+    },
+    {
+      "id": "d2",
+      "source": "lead",
+      "target": "perf",
+      "kind": "delegate",
+      "targetPort": "top"
+    },
+    {
+      "id": "d3",
+      "source": "lead",
+      "target": "style",
+      "kind": "delegate",
+      "targetPort": "top"
+    },
+    {
+      "id": "e2",
+      "source": "lead",
+      "target": "end",
+      "kind": "flow",
+      "targetPort": "left"
+    }
+  ]
+}

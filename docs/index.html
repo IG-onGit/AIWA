@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AIWA - multi-agent workflows for VS Code, on top of Claude Code</title>
+    <meta
+      name="description"
+      content="Describe agents in Markdown, wire them together on a canvas and run them from a chat box. A deterministic engine runs one Claude Code process per agent."
+    />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="https://ig-ongit.github.io/AIWA/" />
+    <meta name="author" content="Irakli Gzirishvili" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:site_name" content="AIWA" />
+    <meta property="og:title" content="AIWA - multi-agent workflows for VS Code" />
+    <meta
+      property="og:description"
+      content="The AI Workflow Admin for Claude Code: agents as Markdown, workflows on a canvas, runs from a chat box."
+    />
+    <meta property="og:url" content="https://ig-ongit.github.io/AIWA/" />
+    <meta property="og:image" content="https://ig-ongit.github.io/AIWA/assets/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="AIWA: a workflow of Start, Researcher, Writer, Reviewer and Stopper nodes" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="@IG_onX" />
+    <meta name="twitter:title" content="AIWA - multi-agent workflows for VS Code" />
+    <meta
+      name="twitter:description"
+      content="The AI Workflow Admin for Claude Code: agents as Markdown, workflows on a canvas, runs from a chat box."
+    />
+    <meta name="twitter:image" content="https://ig-ongit.github.io/AIWA/assets/og-image.png" />
+    <meta name="theme-color" content="#0f0d18" />
+    <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "AIWA",
+        "alternateName": "AIWA for VS Code",
+        "description": "A VS Code extension for designing and running multi-agent workflows on top of the Claude Code CLI: agents in Markdown, workflows on a canvas, runs from a chat box.",
+        "applicationCategory": "DeveloperApplication",
+        "applicationSubCategory": "VS Code extension",
+        "operatingSystem": "Windows, macOS, Linux",
+        "softwareRequirements": "Visual Studio Code 1.90 or later; Claude Code CLI 2.0 or later",
+        "url": "https://ig-ongit.github.io/AIWA/",
+        "image": "https://ig-ongit.github.io/AIWA/assets/og-image.png",
+        "downloadUrl": "https://marketplace.visualstudio.com/items?itemName=aiwa-dev.aiwa",
+        "license": "https://github.com/IG-onGit/AIWA/blob/main/LICENSE",
+        "sameAs": ["https://github.com/IG-onGit/AIWA"],
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "author": {
+          "@type": "Person",
+          "name": "Irakli Gzirishvili",
+          "jobTitle": "Full-Stack Software Engineer",
+          "url": "https://ig-ongit.github.io/AIWA/docs/author/",
+          "image": "https://ig-ongit.github.io/AIWA/assets/author.png",
+          "sameAs": [
+            "https://github.com/IG-onGit",
+            "https://www.linkedin.com/in/ig-link/",
+            "https://x.com/IG_onX",
+            "https://www.linkedin.com/newsletters/creatron-7275978973124132864"
+          ]
+        }
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "AIWA",
+        "url": "https://ig-ongit.github.io/AIWA/",
+        "inLanguage": "en"
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Does AIWA need an API key?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. AIWA drives your locally installed, signed-in Claude Code CLI and never handles your credentials."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Will it use up my Claude usage limits?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Every agent run is a Claude Code run against your plan. Use the concurrency cap, per-workflow run caps and cheaper models for simple agents. If a usage limit is hit, the run pauses with a Retry now button instead of failing."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does it work on Windows, WSL and Remote-SSH?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. The extension runs on the workspace side, so it uses the Claude Code installed there. Native Windows has no sandbox for agents that use the shell; WSL does."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Where is my data stored?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Agents and workflows are plain files in a data folder you choose, shared by all projects. Chats and runs are stored in each project's .aiwa folder. There is no telemetry."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can a project bring its own agents?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. AIWA only loads agents from your own data folder, so a downloaded project cannot supply agents or change the settings that decide what runs. You can keep the data folder in a Git repository."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is AIWA affiliated with Anthropic?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. AIWA is an independent open-source project that works with Claude Code. It does not belong to, and is not endorsed by, Anthropic or Claude AI."
+            }
+          }
+        ]
+      }
+    </script>
+    <script>
+      document.documentElement.classList.add('js');
+    </script>
+    <link rel="stylesheet" href="assets/site.css" />
+    <link rel="stylesheet" href="assets/landing.css" />
+    <script src="assets/landing.js" defer></script>
+    <meta name="google-site-verification" content="KW_FPvh6H9w-IPBSeRbdajFq0owdg60dTdN3nYFQ4sA" />
+  </head>
+  <body class="landing">
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="progress" aria-hidden="true"></div>
+    <div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
+    <header class="topbar">
+      <div class="inner">
+        <a class="brand" href="./" aria-label="AIWA home"><img src="assets/logo.svg" alt="AIWA" /></a>
+        <nav id="mainnav" aria-label="Main">
+          <a href="#features">Features</a>
+          <a href="#how">How it works</a>
+          <a href="#safety">Safety</a>
+          <a href="#examples">Examples</a>
+          <a href="#faq">FAQ</a>
+          <a href="docs/">Docs</a>
+          <a class="btn small" href="https://github.com/IG-onGit/AIWA">GitHub</a>
+        </nav>
+        <button
+          class="icon-btn nav-toggle"
+          id="navtoggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="mainnav"
+          aria-label="Show the menu"
+        >
+          <span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>
+        </button>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <div class="wrap">
+          <div>
+            <span class="badge-pill" data-reveal><b></b> Open source · MIT license · VS Code extension</span>
+            <h1 data-reveal style="--d: 0.08s">The AI Workflow Admin <span class="grad">for Claude Code</span></h1>
+            <p class="lead" data-reveal style="--d: 0.16s">
+              Describe each agent in a Markdown file, wire them together on a canvas and start the workflow from a chat box. A deterministic
+              engine runs one
+              <code>claude -p</code> process per agent: no AI &ldquo;orchestrator&rdquo; guessing what happens next.
+            </p>
+            <a class="author-pill" href="docs/author/" data-reveal style="--d: 0.2s">
+              <img src="assets/author.png" alt="" width="56" height="56" />
+              <span
+                ><small>CREATED BY</small><strong>Irakli Gzirishvili</strong><em>Full-Stack Software Engineer • MIT OSS Provider</em></span
+              >
+            </a>
+            <div class="cta" data-reveal style="--d: 0.26s">
+              <a class="btn primary" href="https://marketplace.visualstudio.com/items?itemName=aiwa-dev.aiwa">Install for VS Code</a>
+              <a class="btn" href="docs/">Read the documentation</a>
+            </div>
+            <div class="install" data-reveal style="--d: 0.3s">
+              <code>ext install aiwa-dev.aiwa</code
+              ><button class="btn small" type="button" data-copy="ext install aiwa-dev.aiwa">Copy</button>
+            </div>
+            <p class="note" data-reveal style="--d: 0.34s">
+              Paste it into VS Code&rsquo;s Quick Open (Ctrl+P). Uses your own Claude Code login: no API key, no backend, no telemetry. Runs
+              count against your Claude plan.
+            </p>
+          </div>
+
+          <div class="stage" data-reveal style="--d: 0.2s">
+            <div
+              class="window"
+              id="run"
+              role="img"
+              aria-label="Animated example: a workflow runs. A researcher delegates to a fact-checker, a writer waits for your approval, and a reviewer sends the draft back once before it is approved."
+            >
+              <div class="win-bar" aria-hidden="true">
+                <i></i><i></i><i></i><span>AIWA · Blog pipeline</span><b class="status" data-s="done">Finished</b>
+              </div>
+              <svg class="canvas" viewBox="0 0 650 290" aria-hidden="true" focusable="false">
+                <defs>
+                  <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                    <path d="M0 0L10 5L0 10z" fill="currentColor" />
+                  </marker>
+                </defs>
+                <g style="color: var(--muted)">
+                  <path class="edge" data-id="e1" d="M90 142H128" marker-end="url(#ah)" />
+                  <path class="edge" data-id="e2" d="M240 142H278" marker-end="url(#ah)" />
+                  <path class="edge" data-id="e3" d="M380 142H398" marker-end="url(#ah)" />
+                  <path class="edge" data-id="e4" d="M510 142H548" marker-end="url(#ah)" />
+                  <path class="edge" data-id="e5" d="M185 164V226" marker-end="url(#ah)" />
+                  <path class="edge loop" data-id="loop" d="M455 120C455 40 330 40 330 118" marker-end="url(#ah)" />
+                </g>
+                <text class="tagline" x="392" y="52">revise (max 3 times)</text>
+                <text class="tagline" x="236" y="200">delegates</text>
+                <text class="tagline" x="330" y="190">approval gate</text>
+                <g class="node" data-id="start" data-state="done">
+                  <rect class="body n-g" x="10" y="120" width="80" height="44" rx="22" />
+                  <rect class="ring" x="6" y="116" width="88" height="52" rx="26" />
+                  <text x="50.0" y="143.0">Start</text>
+                  <g class="badge ok">
+                    <circle cx="88" cy="120" r="10" />
+                    <text x="88" y="121">✓</text>
+                  </g>
+                  <g class="badge hand">
+                    <circle cx="88" cy="120" r="10" />
+                    <text x="88" y="121">!</text>
+                  </g>
+                </g>
+                <g class="node" data-id="res" data-state="done">
+                  <rect class="body n-v" x="130" y="120" width="110" height="44" rx="12" />
+                  <rect class="ring" x="126" y="116" width="118" height="52" rx="16" />
+                  <text x="185.0" y="143.0">Researcher</text>
+                  <g class="badge ok">
+                    <circle cx="238" cy="120" r="10" />
+                    <text x="238" y="121">✓</text>
+                  </g>
+                  <g class="badge hand">
+                    <circle cx="238" cy="120" r="10" />
+                    <text x="238" y="121">!</text>
+                  </g>
+                </g>
+                <g class="node" data-id="chk" data-state="done">
+                  <rect class="body n-v" x="138" y="228" width="94" height="38" rx="12" />
+                  <rect class="ring" x="134" y="224" width="102" height="46" rx="16" />
+                  <text x="185.0" y="248.0">Fact-checker</text>
+                  <g class="badge ok">
+                    <circle cx="230" cy="228" r="10" />
+                    <text x="230" y="229">✓</text>
+                  </g>
+                  <g class="badge hand">
+                    <circle cx="230" cy="228" r="10" />
+                    <text x="230" y="229">!</text>
+                  </g>
+                </g>
+                <g class="node" data-id="wri" data-state="done">
+                  <rect class="body n-v" x="280" y="120" width="100" height="44" rx="12" />
+                  <rect class="ring" x="276" y="116" width="108" height="52" rx="16" />
+                  <text x="330.0" y="143.0">Writer</text>
+                  <g class="badge ok">
+                    <circle cx="378" cy="120" r="10" />
+                    <text x="378" y="121">✓</text>
+                  </g>
+                  <g class="badge hand">
+                    <circle cx="378" cy="120" r="10" />
+                    <text x="378" y="121">!</text>
+                  </g>
+                </g>
+                <g class="node" data-id="rev" data-state="done">
+                  <rect class="body n-v" x="400" y="120" width="110" height="44" rx="12" />
+                  <rect class="ring" x="396" y="116" width="118" height="52" rx="16" />
+                  <text x="455.0" y="143.0">Reviewer</text>
+                  <g class="badge ok">
+                    <circle cx="508" cy="120" r="10" />
+                    <text x="508" y="121">✓</text>
+                  </g>
+                  <g class="badge hand">
+                    <circle cx="508" cy="120" r="10" />
+                    <text x="508" y="121">!</text>
+                  </g>
+                </g>
+                <g class="node" data-id="stop" data-state="done">
+                  <rect class="body n-r" x="550" y="120" width="90" height="44" rx="22" />
+                  <rect class="ring" x="546" y="116" width="98" height="52" rx="26" />
+                  <text x="595.0" y="143.0">Stopper</text>
+                  <g class="badge ok">
+                    <circle cx="638" cy="120" r="10" />
+                    <text x="638" y="121">✓</text>
+                  </g>
+                  <g class="badge hand">
+                    <circle cx="638" cy="120" r="10" />
+                    <text x="638" y="121">!</text>
+                  </g>
+                </g>
+                <circle class="packet" r="6" cx="0" cy="0" style="offset-path: path('M0 0')" />
+              </svg>
+              <ol class="log" aria-hidden="true">
+                <li><time>00:00</time><b>Start</b><span> task received: "Write a post about solar power"</span></li>
+                <li><time>00:09</time><b>Researcher</b><span class="ok"> finished</span></li>
+                <li><time>00:21</time><b>You</b><span class="ok"> approved the draft</span></li>
+                <li><time>00:34</time><b>Reviewer</b><span class="ok"> verdict: approve</span></li>
+                <li><time>00:36</time><b>Stopper</b><span class="ok"> final post published</span></li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="marquee" aria-label="What AIWA supports">
+        <div class="track">
+          <span>Parallel branches</span><span>Conditional routing</span><span>Bounded review loops</span><span>Approval gates</span
+          ><span>Manager and child agents</span><span>Re-run from any node</span><span>Strict JSON output</span><span>File attachments</span
+          ><span>Usage-limit pause and resume</span><span>Recovery after a restart</span><span>Read-only project access</span
+          ><span>Sandboxed shell</span><span aria-hidden="true">Parallel branches</span><span aria-hidden="true">Conditional routing</span
+          ><span aria-hidden="true">Bounded review loops</span><span aria-hidden="true">Approval gates</span
+          ><span aria-hidden="true">Manager and child agents</span><span aria-hidden="true">Re-run from any node</span
+          ><span aria-hidden="true">Strict JSON output</span><span aria-hidden="true">File attachments</span
+          ><span aria-hidden="true">Usage-limit pause and resume</span><span aria-hidden="true">Recovery after a restart</span
+          ><span aria-hidden="true">Read-only project access</span><span aria-hidden="true">Sandboxed shell</span>
+        </div>
+      </section>
+
+      <section class="stats">
+        <div class="wrap row">
+          <div class="stat" data-reveal><b data-count="5">5</b><span>mandatory sections in every agent</span></div>
+          <div class="stat" data-reveal style="--d: 0.08s">
+            <b data-count="5">5</b><span>permission presets, from isolated to project editor</span>
+          </div>
+          <div class="stat" data-reveal style="--d: 0.16s"><b data-count="4">4</b><span>ready-made example workflows</span></div>
+          <div class="stat" data-reveal style="--d: 0.24s"><b data-count="0">0</b><span>telemetry, API keys or backends</span></div>
+        </div>
+      </section>
+
+      <section id="features">
+        <div class="wrap">
+          <span class="eyebrow" data-reveal>Core capabilities</span>
+          <h2 data-reveal>Everything you need to run a team of agents</h2>
+          <p class="lead" data-reveal>
+            From a single reviewer to a manager that delegates to specialists, you build it visually and keep it in plain files.
+          </p>
+          <div class="bento">
+            <article class="card span-4" data-reveal>
+              <div class="art tall">
+                <pre
+                  class="code"
+                  aria-hidden="true"
+                ><span class="line" style="--i:0"><span class="k">---</span></span><span class="line" style="--i:1"><span class="k">name:</span> <span class="s">Reviewer</span></span><span class="line" style="--i:2"><span class="k">model:</span> <span class="s">sonnet</span>   <span class="k">effort:</span> <span class="s">high</span></span><span class="line" style="--i:3"><span class="k">permissions:</span> { <span class="k">preset:</span> <span class="s">project-reader</span> }</span><span class="line" style="--i:4"><span class="k">---</span></span><span class="line" style="--i:5"><span class="h"># ROLE</span>  You are a strict but fair editor.</span><span class="line" style="--i:6"><span class="h"># TASK</span>  Review the draft<span class="caret"></span></span></pre>
+              </div>
+              <h3>Agents are plain Markdown</h3>
+              <p>
+                Name, model, effort, permissions and five mandatory sections (role, resources, task, rules, output). Easy to review, version
+                and edit by hand.
+              </p>
+            </article>
+            <article class="card span-2" data-reveal style="--d: 0.08s">
+              <div class="art tall">
+                <svg viewBox="0 0 240 150" aria-hidden="true" focusable="false">
+                  <path class="edge hot" fill="none" d="M84 80H128">
+                    <animate
+                      attributeName="d"
+                      dur="5s"
+                      repeatCount="indefinite"
+                      keyTimes="0;0.15;0.4;0.7;0.95;1"
+                      values="M84 80H128;M84 80H128;M84 80L158 54;M84 80L158 54;M84 80H128;M84 80H128"
+                    />
+                  </path>
+                  <rect class="n-g" x="14" y="66" width="70" height="28" rx="14" />
+                  <text class="nt" x="49" y="81">Start</text>
+                  <g class="drag">
+                    <rect class="n-v" x="128" y="66" width="70" height="28" rx="8" />
+                    <text class="nt" x="163" y="81">Writer</text>
+                  </g>
+                  <path class="cursor" d="M176 96l0 14 4-4 3 7 3-1-3-7 6 0z" />
+                </svg>
+              </div>
+              <h3>Visual workflow canvas</h3>
+              <p>Drag and drop agents. Run branches in parallel, route on a verdict, loop with a limit, and join all or any branches.</p>
+            </article>
+            <article class="card span-2" data-reveal>
+              <div class="art">
+                <svg viewBox="0 0 240 150" aria-hidden="true" focusable="false">
+                  <path class="edge" d="M120 56V80H40V104" />
+                  <path class="edge" d="M120 56V104" />
+                  <path class="edge" d="M120 56V80H200V104" />
+                  <rect class="n-v" x="82" y="28" width="76" height="28" rx="8" />
+                  <text class="nt" x="120" y="43">Manager</text>
+                  <rect class="n-v" x="12" y="104" width="56" height="26" rx="8" opacity=".85" />
+                  <text class="nt" x="40" y="118">Child</text>
+                  <rect class="n-v" x="92" y="104" width="56" height="26" rx="8" opacity=".85" />
+                  <text class="nt" x="120" y="118">Child</text>
+                  <rect class="n-v" x="172" y="104" width="56" height="26" rx="8" opacity=".85" />
+                  <text class="nt" x="200" y="118">Child</text>
+                  <circle class="tree-dot" r="5" style="offset-path: path('M120 56V80H40V104')" />
+                  <circle class="tree-dot" r="5" style="offset-path: path('M120 56V104'); --d: 0.3s" />
+                  <circle class="tree-dot" r="5" style="offset-path: path('M120 56V80H200V104'); --d: 0.6s" />
+                </svg>
+              </div>
+              <h3>Managers and child agents</h3>
+              <p>
+                The manager plans, delegates, collects reports (including &ldquo;I&rsquo;m blocked&rdquo;), re-plans and passes on a
+                summary.
+              </p>
+            </article>
+            <article class="card span-2" data-reveal style="--d: 0.08s">
+              <div class="art">
+                <div class="states" aria-hidden="true">
+                  <span style="--i: 0">pending</span><span style="--i: 1">queued</span><span style="--i: 2">running</span
+                  ><span style="--i: 3">succeeded</span><span style="--i: 4">skipped</span><span style="--i: 5">failed</span>
+                </div>
+              </div>
+              <h3>A deterministic engine</h3>
+              <p>
+                TypeScript decides what runs next, not a model. Runs are repeatable, capped by run limits, and resume after a restart or a
+                usage limit.
+              </p>
+            </article>
+            <article class="card span-2" data-reveal style="--d: 0.16s">
+              <div class="art">
+                <div class="gate" aria-hidden="true">
+                  <span class="msg">Writer wants to continue. Approve the draft?</span
+                  ><span class="btns"><span class="b">Reject with feedback</span><span class="b yes">Approve</span></span>
+                </div>
+              </div>
+              <h3>Approval gates and re-runs</h3>
+              <p>Pause before a result moves on, approve or reject with feedback, and re-run from any node with extra instructions.</p>
+            </article>
+            <article class="card span-6" data-reveal>
+              <div class="art">
+                <div class="morph" aria-hidden="true">
+                  <pre>The reviewer thinks the draft is good overall, but the intro is too long. I would say approve it.</pre>
+                  <span class="arrow">→</span>
+                  <pre class="json">
+{ "verdict": "approve",
+  "notes": "Shorten the intro" }</pre>
+                </div>
+              </div>
+              <h3>Stoppers with output formats</h3>
+              <p>
+                End a run with a final result and enforce its format: strict JSON, one line, or a Markdown report. Routing verdicts use the
+                same machinery, so a conditional edge always gets one of the values you allowed.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="how" class="alt">
+        <div class="wrap">
+          <span class="eyebrow" data-reveal>How it works</span>
+          <h2 data-reveal>Describe. Connect. Run.</h2>
+          <p class="lead" data-reveal>
+            Multi-agent work is only useful if you can see and trust what happened. AIWA keeps every step on disk and every decision in
+            code.
+          </p>
+          <ol class="steps">
+            <li data-reveal>
+              <h3>Describe</h3>
+              <p>Write agents as Markdown files, or use the form editor with its five-section checklist.</p>
+            </li>
+            <li data-reveal style="--d: 0.12s">
+              <h3>Connect</h3>
+              <p>Arrange them on the canvas. The editor validates the graph before anything runs.</p>
+            </li>
+            <li data-reveal style="--d: 0.24s">
+              <h3>Run</h3>
+              <p>
+                Type the task in a chat, press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> and follow the run live, with costs shown as the CLI&rsquo;s
+                own estimates.
+              </p>
+            </li>
+          </ol>
+          <ul class="checks" style="max-width: 760px; margin-top: 40px">
+            <li data-reveal>
+              <span
+                ><strong>Predictable.</strong> The engine, not an AI, schedules the work, so the same workflow behaves the same way.</span
+              >
+            </li>
+            <li data-reveal>
+              <span
+                ><strong>Transparent.</strong> Prompts, raw logs, per-agent folders and final outputs are plain files you can open.</span
+              >
+            </li>
+            <li data-reveal>
+              <span
+                ><strong>Shared agents, private history.</strong> Agents and workflows live in one global folder for every project; chats
+                and runs stay with each project.</span
+              >
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="safety">
+        <div class="wrap safety">
+          <div>
+            <span class="eyebrow" data-reveal>Safe by default</span>
+            <h2 data-reveal>Each agent gets only what it needs</h2>
+            <p class="lead" data-reveal>
+              Permissions are part of the agent&rsquo;s file, and AIWA turns them into Claude Code rules for every run.
+            </p>
+            <ul class="checks">
+              <li data-reveal>
+                <span
+                  ><strong>Own folder.</strong> Agents write only inside their own run folder unless you explicitly give them more.</span
+                >
+              </li>
+              <li data-reveal>
+                <span
+                  ><strong>Read-only presets.</strong> Agents can read the whole project without being able to change it, from isolated up
+                  to project editor.</span
+                >
+              </li>
+              <li data-reveal>
+                <span
+                  ><strong>No shell by default.</strong> Bash is opt-in per agent and uses Claude Code&rsquo;s sandbox where it exists
+                  (macOS, Linux, WSL).</span
+                >
+              </li>
+              <li data-reveal>
+                <span
+                  ><strong>You stay in charge.</strong> Bypass-permissions mode is never used, workspace trust is respected, and settings
+                  that run programs are user-only.</span
+                >
+              </li>
+            </ul>
+            <p class="note">
+              Native Windows has no sandbox: keep Bash off for agents that must not change files, or use WSL.
+              <a href="docs/06-permissions-and-security/">Read the security model</a>.
+            </p>
+          </div>
+          <div data-reveal>
+            <svg
+              class="rings"
+              viewBox="0 0 400 400"
+              role="img"
+              aria-label="An agent in the middle of three rings: its own folder, the project (read-only) and everything else. Attempts to write beyond the allowed ring are blocked."
+            >
+              <defs>
+                <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#2f855a" />
+                  <stop offset=".5" stop-color="#7f5ad5" />
+                  <stop offset="1" stop-color="#b02a2a" />
+                </linearGradient>
+              </defs>
+              <circle class="ring-o" cx="200" cy="200" r="190" stroke="#c53030" />
+              <circle class="ring-o" cx="200" cy="200" r="150" stroke="#9f7aea" />
+              <circle cx="200" cy="200" r="100" fill="none" stroke="#38a169" stroke-width="3" />
+              <circle cx="200" cy="200" r="34" fill="url(#g1)" />
+              <text x="200" y="204" fill="#fff" style="font-size: 12px">Agent</text>
+              <text x="200" y="130" fill="#38a169">own folder: read and write</text>
+              <text x="200" y="78" fill="#9f7aea">project: read-only</text>
+              <text x="200" y="28" fill="#e05252">everything else: blocked</text>
+              <circle class="probe" r="6" fill="#fff" cx="200" cy="200" style="--a: 35deg; --stop: 100px" />
+              <circle class="probe" r="6" fill="#fff" cx="200" cy="200" style="--a: 150deg; --stop: 150px; animation-delay: 2s" />
+              <circle class="probe" r="6" fill="#fff" cx="200" cy="200" style="--a: 255deg; --stop: 190px; animation-delay: 4s" />
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <section id="examples" class="alt">
+        <div class="wrap">
+          <span class="eyebrow" data-reveal>Start from an example</span>
+          <h2 data-reveal>Four ready-made workflows</h2>
+          <p class="lead" data-reveal>Add one with <em>AIWA: Add Example…</em> and run it on your own task.</p>
+          <div class="examples">
+            <article class="card example" data-reveal style="--d: 0s">
+              <div class="art">
+                <svg viewBox="0 0 300 110" aria-hidden="true" focusable="false">
+                  <path class="edge" d="M50 55H62" />
+                  <path class="edge" d="M120 55H132" />
+                  <path class="edge" d="M182 55H194" />
+                  <path class="edge" d="M246 55H256" />
+                  <path class="edge" d="M91 68V82" />
+                  <path class="edge loop" d="M220 42C220 14 157 14 157 42" />
+                  <rect class="n-g" x="6" y="42" width="44" height="26" rx="13" />
+                  <text class="nt" x="28.0" y="56">Start</text>
+                  <rect class="n-v" x="62" y="42" width="58" height="26" rx="8" />
+                  <text class="nt" x="91.0" y="56">Research</text>
+                  <rect class="n-v" x="66" y="82" width="50" height="26" rx="8" />
+                  <text class="nt" x="91.0" y="96">Check</text>
+                  <rect class="n-v" x="132" y="42" width="50" height="26" rx="8" />
+                  <text class="nt" x="157.0" y="56">Writer</text>
+                  <rect class="n-v" x="194" y="42" width="52" height="26" rx="8" />
+                  <text class="nt" x="220.0" y="56">Review</text>
+                  <rect class="n-r" x="256" y="42" width="38" height="26" rx="13" />
+                  <text class="nt" x="275.0" y="56">End</text>
+                </svg>
+              </div>
+              <h3>Blog pipeline</h3>
+              <p>
+                A researcher with a fact-checking child, a writer behind an approval gate, and a reviewer loop that ends in a formatted
+                post.
+              </p>
+              <span class="chip">child agent</span><span class="chip">approval gate</span><span class="chip">review loop</span>
+            </article>
+            <article class="card example" data-reveal style="--d: 0.08s">
+              <div class="art">
+                <svg viewBox="0 0 300 110" aria-hidden="true" focusable="false">
+                  <path class="edge" d="M50 55H64" />
+                  <path class="edge" d="M120 55C135 55 135 21 150 21" />
+                  <path class="edge" d="M120 55H150" />
+                  <path class="edge" d="M120 55C135 55 135 89 150 89" />
+                  <path class="edge" d="M210 21C225 21 225 55 240 55" />
+                  <path class="edge" d="M210 55H240" />
+                  <path class="edge" d="M210 89C225 89 225 55 240 55" />
+                  <rect class="n-g" x="6" y="42" width="44" height="26" rx="13" />
+                  <text class="nt" x="28.0" y="56">Start</text>
+                  <rect class="n-v" x="64" y="42" width="56" height="26" rx="8" />
+                  <text class="nt" x="92.0" y="56">Lead</text>
+                  <rect class="n-v" x="150" y="8" width="60" height="26" rx="8" />
+                  <text class="nt" x="180.0" y="22">Security</text>
+                  <rect class="n-v" x="150" y="42" width="60" height="26" rx="8" />
+                  <text class="nt" x="180.0" y="56">Speed</text>
+                  <rect class="n-v" x="150" y="76" width="60" height="26" rx="8" />
+                  <text class="nt" x="180.0" y="90">Style</text>
+                  <rect class="n-r" x="240" y="42" width="54" height="26" rx="13" />
+                  <text class="nt" x="267.0" y="56">Report</text>
+                </svg>
+              </div>
+              <h3>Code review team</h3>
+              <p>
+                A lead delegates security, performance and style reviews to three specialists with read-only access to your project, then
+                merges their reports.
+              </p>
+              <span class="chip">manager</span><span class="chip">read-only project</span>
+            </article>
+            <article class="card example" data-reveal style="--d: 0.16s">
+              <div class="art">
+                <svg viewBox="0 0 300 110" aria-hidden="true" focusable="false">
+                  <path class="edge" d="M50 55H62" />
+                  <path class="edge" d="M120 55C135 55 135 21 150 21" />
+                  <path class="edge" d="M120 55H150" />
+                  <path class="edge" d="M120 55C135 55 135 89 150 89" />
+                  <path class="edge" d="M208 21C218 21 218 55 228 55" />
+                  <path class="edge" d="M208 55H228" />
+                  <path class="edge" d="M208 89C218 89 218 55 228 55" />
+                  <rect class="n-g" x="6" y="42" width="44" height="26" rx="13" />
+                  <text class="nt" x="28.0" y="56">Start</text>
+                  <rect class="n-v" x="62" y="42" width="58" height="26" rx="8" />
+                  <text class="nt" x="91.0" y="56">Director</text>
+                  <rect class="n-v" x="150" y="8" width="58" height="26" rx="8" />
+                  <text class="nt" x="179.0" y="22">Market</text>
+                  <rect class="n-v" x="150" y="42" width="58" height="26" rx="8" />
+                  <text class="nt" x="179.0" y="56">Tech</text>
+                  <rect class="n-v" x="150" y="76" width="58" height="26" rx="8" />
+                  <text class="nt" x="179.0" y="90">Risk</text>
+                  <rect class="n-v" x="228" y="42" width="66" height="26" rx="8" />
+                  <text class="nt" x="261.0" y="56">Editor</text>
+                </svg>
+              </div>
+              <h3>Research team to brief</h3>
+              <p>
+                A director splits a question across market, technical and risk researchers; an editor turns the findings into a one-page
+                brief.
+              </p>
+              <span class="chip">parallel branches</span><span class="chip">approval gate</span>
+            </article>
+            <article class="card example" data-reveal style="--d: 0.24s">
+              <div class="art">
+                <svg viewBox="0 0 300 110" aria-hidden="true" focusable="false">
+                  <path class="edge" d="M54 55H68" />
+                  <path class="edge" d="M130 55H148" />
+                  <path class="edge" d="M204 55H224" />
+                  <rect class="n-g" x="6" y="42" width="48" height="26" rx="13" />
+                  <text class="nt" x="30.0" y="56">CSV</text>
+                  <rect class="n-v" x="68" y="42" width="62" height="26" rx="8" />
+                  <text class="nt" x="99.0" y="56">Analyst</text>
+                  <rect class="n-v" x="148" y="42" width="56" height="26" rx="8" />
+                  <text class="nt" x="176.0" y="56">Writer</text>
+                  <rect class="n-r" x="224" y="42" width="70" height="26" rx="13" />
+                  <text class="nt" x="259.0" y="56">{ JSON }</text>
+                </svg>
+              </div>
+              <h3>Data report (JSON)</h3>
+              <p>
+                Attach a CSV or text file in the chat: an analyst finds insights, a writer drafts the report and the Stopper returns strict
+                JSON.
+              </p>
+              <span class="chip">attachments</span><span class="chip">strict output</span>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="start">
+        <div class="wrap split">
+          <div>
+            <span class="eyebrow" data-reveal>Quick start</span>
+            <h2 data-reveal>Running in a few minutes</h2>
+            <p class="lead" data-reveal>
+              You need VS Code and <a href="https://docs.claude.com/en/docs/claude-code">Claude Code</a> installed and signed in.
+            </p>
+            <ul class="checks">
+              <li data-reveal>
+                <span
+                  >Install <strong>AIWA</strong> from the Marketplace, or from a <code>.vsix</code> file in a
+                  <a href="https://github.com/IG-onGit/AIWA/releases">release</a>.</span
+                >
+              </li>
+              <li data-reveal>
+                <span>Open a project folder and click the <strong>AIWA</strong> icon in the activity bar.</span>
+              </li>
+              <li data-reveal>
+                <span>Choose a <strong>data folder</strong> once. It holds your agents and workflows for all projects.</span>
+              </li>
+              <li data-reveal>
+                <span>Run <strong>AIWA: Add Example…</strong>, start a chat, pick the workflow and describe the task.</span>
+              </li>
+            </ul>
+          </div>
+          <div data-reveal>
+            <pre class="snippet"><span class="c"># check that Claude Code is ready</span>
+claude --version
+claude auth status
+
+<span class="c"># or install a downloaded package</span>
+code --install-extension aiwa-0.1.0.vsix</pre>
+            <pre class="snippet"><span class="c"># my-agent.md (in your data folder, agents/)</span>
+---
+name: Reviewer
+model: sonnet
+effort: high
+permissions:
+  preset: project-reader
+---
+# ROLE
+You are a strict but fair editor.
+# RESOURCES
+# TASK
+# RULES
+# OUTPUT</pre>
+          </div>
+        </div>
+      </section>
+
+      <section id="faq" class="alt">
+        <div class="wrap">
+          <span class="eyebrow" data-reveal>Questions</span>
+          <h2 data-reveal>Frequently asked questions</h2>
+          <div class="faq">
+            <details data-reveal>
+              <summary>Does AIWA need an API key?</summary>
+              <p>No. AIWA drives your locally installed, signed-in Claude Code CLI and never handles your credentials.</p>
+            </details>
+            <details data-reveal>
+              <summary>Will it use up my Claude usage limits?</summary>
+              <p>
+                Every agent run is a Claude Code run against your plan. Use the concurrency cap, per-workflow run caps and cheaper models
+                for simple agents. If a usage limit is hit, the run pauses with a Retry now button instead of failing.
+              </p>
+            </details>
+            <details data-reveal>
+              <summary>Does it work on Windows, WSL and Remote-SSH?</summary>
+              <p>
+                Yes. The extension runs on the workspace side, so it uses the Claude Code installed there. Native Windows has no sandbox for
+                agents that use the shell; WSL does.
+              </p>
+            </details>
+            <details data-reveal>
+              <summary>Where is my data stored?</summary>
+              <p>
+                Agents and workflows are plain files in a data folder you choose, shared by all projects. Chats and runs are stored in each
+                project's .aiwa folder. There is no telemetry.
+              </p>
+            </details>
+            <details data-reveal>
+              <summary>Can a project bring its own agents?</summary>
+              <p>
+                No. AIWA only loads agents from your own data folder, so a downloaded project cannot supply agents or change the settings
+                that decide what runs. You can keep the data folder in a Git repository.
+              </p>
+            </details>
+            <details data-reveal>
+              <summary>Is AIWA affiliated with Anthropic?</summary>
+              <p>
+                No. AIWA is an independent open-source project that works with Claude Code. It does not belong to, and is not endorsed by,
+                Anthropic or Claude AI.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section class="final">
+        <div class="wrap">
+          <h2 data-reveal>Ready to build your <span class="grad">agent team</span>?</h2>
+          <p class="lead" data-reveal>Open source under the MIT license. Read how it works, or look at the code.</p>
+          <div class="cta" data-reveal>
+            <a class="btn primary" href="docs/">Open the documentation</a>
+            <a class="btn" href="https://github.com/IG-onGit/AIWA">View on GitHub</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <div>
+          <p style="margin: 0 0 8px">
+            <strong>AIWA</strong> · MIT license · Independent project that works with Claude Code; not affiliated with Anthropic.
+          </p>
+          <p style="margin: 0 0 12px; font-size: 0.85em; opacity: 0.8">
+            Disclaimer: AIWA is an independent community project. It is not made, endorsed, sponsored or owned by Anthropic or Claude AI.
+            &ldquo;Claude&rdquo; and &ldquo;Claude Code&rdquo; are trademarks of Anthropic, PBC.
+          </p>
+          <nav aria-label="Footer">
+            <a href="docs/">Documentation</a>
+            <a href="https://github.com/IG-onGit/AIWA">GitHub</a>
+            <a href="https://github.com/IG-onGit/AIWA/blob/main/CHANGELOG.md">Changelog</a>
+            <a href="https://github.com/IG-onGit/AIWA/blob/main/SECURITY.md">Security</a>
+          </nav>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

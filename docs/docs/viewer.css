@@ -1,0 +1,392 @@
+/* Documentation viewer layout and Markdown typography. */
+.layout {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 0 40px;
+  padding: 0 20px;
+}
+.sidebar {
+  position: sticky;
+  top: 57px;
+  align-self: start;
+  max-height: calc(100vh - 57px);
+  overflow-y: auto;
+  padding: 24px 8px 40px 0;
+}
+.sidebar h2 {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 22px 0 6px 12px;
+}
+.sidebar h2:first-child {
+  margin-top: 0;
+}
+.sidebar a {
+  display: block;
+  padding: 6px 12px;
+  border-radius: 8px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 15px;
+  line-height: 1.4;
+  border-left: 3px solid transparent;
+}
+.sidebar a:hover {
+  background: var(--bg-soft);
+  color: var(--text);
+}
+.sidebar a[aria-current='page'] {
+  color: var(--text);
+  background: var(--bg-soft);
+  font-weight: 600;
+  border-image: linear-gradient(180deg, #38a169, #9f7aea, #c53030) 1;
+}
+/* the author block at the end of the menu keeps its own look */
+.sidebar a.author-pill {
+  border-radius: 999px;
+  border: 2px solid transparent;
+  border-image: none;
+  color: var(--text);
+  margin-top: 26px;
+}
+.sidebar a.author-pill:hover,
+.sidebar a.author-pill[aria-current='page'] {
+  background:
+    linear-gradient(var(--bg-soft), var(--bg-soft)) padding-box,
+    var(--grad) border-box;
+  font-weight: inherit;
+}
+main#content {
+  padding: 32px 0 80px;
+  min-width: 0;
+  outline: none;
+}
+.loading,
+.problem {
+  color: var(--muted);
+  padding: 40px 0;
+}
+.problem {
+  border: 1px solid var(--red);
+  border-radius: 12px;
+  padding: 20px;
+  color: var(--text);
+}
+
+/* Markdown */
+.md {
+  max-width: 860px;
+}
+.md h1,
+.md h2,
+.md h3,
+.md h4 {
+  line-height: 1.25;
+  position: relative;
+  scroll-margin-top: 76px;
+}
+.md h1 {
+  font-size: 2.1rem;
+  margin: 0 0 0.6em;
+  letter-spacing: -0.02em;
+}
+.md h1::after {
+  content: '';
+  display: block;
+  height: 4px;
+  width: 90px;
+  margin-top: 12px;
+  border-radius: 4px;
+  background: var(--grad);
+}
+.md h2 {
+  font-size: 1.5rem;
+  margin: 2.2em 0 0.6em;
+  padding-top: 0.6em;
+  border-top: 1px solid var(--line);
+}
+.md h3 {
+  font-size: 1.2rem;
+  margin: 1.8em 0 0.5em;
+}
+.md h4 {
+  font-size: 1.02rem;
+  margin: 1.5em 0 0.4em;
+}
+.md .anchor {
+  position: absolute;
+  left: -1.1em;
+  opacity: 0;
+  text-decoration: none;
+  color: var(--muted);
+  font-weight: 400;
+}
+.md :is(h1, h2, h3, h4):hover .anchor,
+.md .anchor:focus {
+  opacity: 1;
+}
+.md p,
+.md li {
+  overflow-wrap: anywhere;
+}
+.md code {
+  background: var(--code-bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.1em 0.4em;
+  font-size: 0.88em;
+}
+.md .code {
+  position: relative;
+  margin: 1.2em 0;
+}
+.md pre {
+  background: var(--code-bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  overflow-x: auto;
+  margin: 0;
+  line-height: 1.5;
+}
+.md pre code {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: 0.85rem;
+}
+.md .copy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  opacity: 0;
+}
+.md .code:hover .copy,
+.md .copy:focus {
+  opacity: 1;
+}
+.md blockquote {
+  margin: 1.2em 0;
+  padding: 4px 18px;
+  border-left: 4px solid var(--violet);
+  background: var(--bg-soft);
+  border-radius: 0 10px 10px 0;
+  color: var(--muted);
+}
+.md .table-wrap {
+  overflow-x: auto;
+  margin: 1.2em 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.md table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.93rem;
+}
+.md th,
+.md td {
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.md th {
+  background: var(--bg-soft);
+  white-space: nowrap;
+}
+.md tr:last-child td {
+  border-bottom: 0;
+}
+.md hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 2em 0;
+}
+.md img {
+  border-radius: 10px;
+}
+.md .mermaid {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  margin: 1.2em 0;
+  overflow-x: auto;
+  text-align: center;
+}
+.md .mermaid:not([data-processed]) {
+  white-space: pre;
+  text-align: left;
+  font:
+    0.8rem/1.5 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+  color: var(--muted);
+}
+.pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 56px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  max-width: 860px;
+}
+.pager a {
+  display: block;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 12px;
+  padding: 12px 16px;
+  text-decoration: none;
+  color: var(--text);
+  min-width: 0;
+}
+.pager a:hover {
+  border-color: var(--violet);
+}
+.pager small {
+  display: block;
+  color: var(--muted);
+}
+.pager .next {
+  margin-left: auto;
+  text-align: right;
+}
+.edit {
+  margin-top: 20px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.backdrop {
+  display: none;
+}
+.topbar .inner {
+  gap: 14px;
+}
+
+/* tablet: a narrower menu column */
+@media (min-width: 881px) and (max-width: 1100px) {
+  .layout {
+    grid-template-columns: 236px minmax(0, 1fr);
+    gap: 0 28px;
+  }
+}
+
+/* desktop: the menu button collapses the sidebar */
+@media (min-width: 881px) {
+  body.nav-collapsed .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body.nav-collapsed .sidebar {
+    display: none;
+  }
+  body.nav-collapsed .md,
+  body.nav-collapsed .pager,
+  body.nav-collapsed .edit {
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+/* tablet and phone: the menu becomes a drawer */
+@media (max-width: 880px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 16px;
+  }
+  .sidebar {
+    position: static;
+    max-height: none;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  html.js .sidebar {
+    position: fixed;
+    top: 57px;
+    bottom: 0;
+    left: 0;
+    z-index: 45;
+    width: min(86vw, 320px);
+    padding: 20px 12px 40px 16px;
+    background: var(--bg);
+    border-right: 1px solid var(--line);
+    border-bottom: 0;
+    box-shadow: var(--shadow);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    visibility: hidden;
+    transform: translateX(-102%);
+    transition:
+      transform 0.25s ease,
+      visibility 0.25s;
+  }
+  html.js body.nav-open .sidebar {
+    visibility: visible;
+    transform: none;
+  }
+  .backdrop {
+    position: fixed;
+    inset: 57px 0 0 0;
+    z-index: 44;
+    background: rgb(0 0 0 / 0.5);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+  body.nav-open .backdrop {
+    display: block;
+    opacity: 1;
+    pointer-events: auto;
+  }
+  body.nav-open {
+    overflow: hidden;
+  }
+  main#content {
+    padding-top: 24px;
+  }
+  .md h1 {
+    font-size: 1.7rem;
+  }
+  .md h2 {
+    font-size: 1.3rem;
+  }
+  .md .anchor {
+    display: none;
+  }
+  .pager {
+    flex-direction: column;
+  }
+  .pager .next {
+    margin-left: 0;
+    text-align: left;
+  }
+  .author-card {
+    padding: 22px 18px;
+  }
+}
+@media (max-width: 620px) {
+  .topbar nav a:not(.btn) {
+    display: none;
+  }
+  .topbar .inner {
+    padding: 6px 14px;
+  }
+  .md pre {
+    font-size: 0.8rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.js .sidebar,
+  .backdrop {
+    transition: none;
+  }
+}

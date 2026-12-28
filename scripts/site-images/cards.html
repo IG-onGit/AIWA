@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>AIWA image cards</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #000;
+        font-family:
+          'Segoe UI',
+          system-ui,
+          -apple-system,
+          Roboto,
+          Arial,
+          sans-serif;
+        color: #ece9f7;
+      }
+      .card {
+        position: relative;
+        overflow: hidden;
+        background: #0f0d18;
+        margin-bottom: 40px;
+      }
+      .glow {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(40% 60% at 8% 12%, rgba(56, 161, 105, 0.38), transparent 70%),
+          radial-gradient(45% 60% at 55% -5%, rgba(159, 122, 234, 0.42), transparent 70%),
+          radial-gradient(40% 60% at 100% 25%, rgba(197, 48, 48, 0.32), transparent 70%);
+      }
+      .grid {
+        position: absolute;
+        inset: 0;
+        opacity: 0.18;
+        background-image: linear-gradient(#2d2851 1px, transparent 1px), linear-gradient(90deg, #2d2851 1px, transparent 1px);
+        background-size: 48px 48px;
+        mask-image: radial-gradient(80% 70% at 50% 0%, #000, transparent);
+      }
+      .in {
+        position: relative;
+        height: 100%;
+      }
+      .logo svg {
+        display: block;
+        height: 80px;
+        width: auto;
+      }
+      h1 {
+        margin: 0;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1.05;
+      }
+      .g {
+        background: linear-gradient(90deg, #38a169, #9f7aea 50%, #c53030);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      p {
+        margin: 0;
+        color: #a8a2c0;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+      }
+      .n {
+        padding: 12px 24px;
+        border-radius: 14px;
+        color: #fff;
+        font-weight: 600;
+        font-size: 22px;
+        white-space: nowrap;
+      }
+      .a {
+        background: #7f5ad5;
+      }
+      .s {
+        background: #2f855a;
+        border-radius: 30px;
+      }
+      .e {
+        background: #b02a2a;
+        border-radius: 30px;
+      }
+      .l {
+        width: 40px;
+        border-top: 4px dashed #6d6890;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 26px;
+        border-radius: 999px;
+        font-weight: 700;
+        color: #fff;
+        background: linear-gradient(90deg, #2f855a, #7f5ad5 55%, #b02a2a);
+      }
+
+      /* GitHub social preview: 1280x640 */
+      #github {
+        width: 1280px;
+        height: 640px;
+      }
+      #github .in {
+        padding: 64px 72px;
+      }
+      #github h1 {
+        font-size: 78px;
+        margin-top: 44px;
+        max-width: 1000px;
+      }
+      #github h1 .g {
+        white-space: nowrap;
+      }
+      #github p {
+        font-size: 29px;
+        margin-top: 22px;
+        max-width: 900px;
+        line-height: 1.4;
+      }
+      #github .row {
+        position: absolute;
+        left: 72px;
+        bottom: 56px;
+      }
+      #github .tag {
+        position: absolute;
+        right: 72px;
+        bottom: 56px;
+        font-size: 24px;
+        font-weight: 600;
+        color: #a8a2c0;
+      }
+
+      /* LinkedIn post poster: 1080x1350 */
+      #social {
+        width: 1080px;
+        height: 1350px;
+      }
+      #social .in {
+        padding: 84px 80px 76px;
+        display: flex;
+        flex-direction: column;
+      }
+      #social .logo svg {
+        height: 92px;
+      }
+      #social h1 {
+        font-size: 76px;
+        margin-top: 64px;
+      }
+      #social p.sub {
+        font-size: 36px;
+        margin-top: 28px;
+        line-height: 1.35;
+      }
+      #social .row {
+        margin-top: 48px;
+        transform-origin: left;
+        transform: scale(1.05);
+      }
+      #social .feats {
+        margin-top: 56px;
+        display: grid;
+        gap: 18px;
+      }
+      #social .f {
+        display: flex;
+        gap: 24px;
+        align-items: center;
+        padding: 24px 28px;
+        border-radius: 24px;
+        background: rgba(26, 22, 49, 0.85);
+        border: 1px solid #2d2851;
+      }
+      #social .f b {
+        flex: none;
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-size: 28px;
+        background: linear-gradient(135deg, #2f855a, #7f5ad5 60%, #b02a2a);
+        color: #fff;
+      }
+      #social .f strong {
+        display: block;
+        font-size: 32px;
+      }
+      #social .f span {
+        color: #a8a2c0;
+        font-size: 26px;
+        line-height: 1.35;
+      }
+      #social .foot {
+        margin-top: auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      #social .pill {
+        font-size: 34px;
+        padding: 18px 36px;
+      }
+      #social .foot em {
+        font-style: normal;
+        color: #a8a2c0;
+        font-size: 26px;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="card" id="github">
+      <div class="glow"></div>
+      <div class="grid"></div>
+      <div class="in">
+        <div class="logo">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 226 80">
+            <defs>
+              <!-- one continuous gradient: green (Start node) -> purple (connector lines) -> dark red (Stopper node) -->
+              <linearGradient id="bg" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#38A169" />
+                <stop offset="0.5" stop-color="#9F7AEA" />
+                <stop offset="1" stop-color="#C53030" />
+              </linearGradient>
+            </defs>
+            <rect width="226" height="80" rx="18" fill="url(#bg)" />
+            <g stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none">
+              <g transform="translate(24 18)">
+                <path d="M0 44 L18 0 L36 44 M7 30 H29" />
+                <circle cx="0" cy="44" r="6.5" fill="#fff" stroke="none" />
+                <circle cx="36" cy="44" r="6.5" fill="#fff" stroke="none" />
+                <circle cx="18" cy="0" r="6.5" fill="#fff" stroke="none" />
+              </g>
+              <g transform="translate(82 18)">
+                <path d="M0 0 V44" />
+                <circle cx="0" cy="0" r="6.5" fill="#fff" stroke="none" />
+                <circle cx="0" cy="44" r="6.5" fill="#fff" stroke="none" />
+              </g>
+              <g transform="translate(104 18)">
+                <path d="M0 0 L12 44 L24 10 L36 44 L48 0" />
+                <circle cx="0" cy="0" r="6.5" fill="#fff" stroke="none" />
+                <circle cx="48" cy="0" r="6.5" fill="#fff" stroke="none" />
+                <circle cx="12" cy="44" r="6.5" fill="#fff" stroke="none" />
+                <circle cx="36" cy="44" r="6.5" fill="#fff" stroke="none" />
+                <circle cx="24" cy="10" r="6.5" fill="#fff" stroke="none" />
+              </g>
+              <g transform="translate(166 18)">
+                <path d="M0 44 L18 0 L36 44 M7 30 H29" />
+                <circle cx="0" cy="44" r="6.5" fill="#fff" stroke="none" />
+                <circle cx="36" cy="44" r="6.5" fill="#fff" stroke="none" />
+                <circle cx="18" cy="0" r="6.5" fill="#fff" stroke="none" />
+              </g>
+            </g>
+          </svg>
+        </div>
+        <h1>The AI Workflow Admin <span class="g">for Claude Code</span></h1>
+        <p>Agents in Markdown, workflows on a canvas, runs from a chat box. A VS Code extension.</p>
+        <div class="row">
+          <span class="n s">Start</span><i class="l"></i><span class="n a">Researcher</span><i class="l"></i><span class="n a">Writer</span
+          ><i class="l"></i><span class="n a">Reviewer</span><i class="l"></i><span class="n e">Stopper</span>
+        </div>
+        <div class="tag">Open source · MIT</div>
+      </div>
+    </section>
+
+    <section class="card" id="social">
+      <div class="glow"></div>
+      <div class="grid"></div>
+      <div class="in">
+        <div class="logo">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 226 80">
+            <defs>
+              <!-- one continuous gradient: green (Start node) -> purple (connector lines) -> dark red (Stopper node) -->
+              <linearGradient id="bg" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#38A169" />
+                <stop offset="0.5" stop-color="#9F7AEA" />
+                <stop offset="1" stop-color="#C53030" />
+              </linearGradient>
+            </defs>
+            <rect width="226" height="80" rx="18" fill="url(#bg)" />
+            <g stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none">
+              <g transform="translate(24 18)">
+                <path d="M0 44 L18 0 L36 44 M7 30 H29" />
+                <circle cx="0" cy="44" r="6.5" fill="#fff" stroke="none" />
+                <circle cx="36" cy="44" r="6.5" fill="#fff" stroke="none" />
+                <circle cx="18" cy="0" r="6.5" fill="#fff" stroke="none" />
+              </g>
+              <g transform="translate(82 18)">
+                <path d="M0 0 V44" />
+                <circle cx="0" cy="0" r="6.5" fill="#fff" stroke="none" />
+                <circle cx="0" cy="44" r="6.5" fill="#fff" stroke="none" />
+              </g>
+              <g transform="translate(104 18)">
+                <path d="M0 0 L12 44 L24 10 L36 44 L48 0" />
+                <circle cx="0" cy="0" r="6.5" fill="#fff" stroke="none" />
+                <circle cx="48" cy="0" r="6.5" fill="#fff" stroke="none" />
+                <circle cx="12" cy="44" r="6.5" fill="#fff" stroke="none" />
+                <circle cx="36" cy="44" r="6.5" fill="#fff" stroke="none" />
+                <circle cx="24" cy="10" r="6.5" fill="#fff" stroke="none" />
+              </g>
+              <g transform="translate(166 18)">
+                <path d="M0 44 L18 0 L36 44 M7 30 H29" />
+                <circle cx="0" cy="44" r="6.5" fill="#fff" stroke="none" />
+                <circle cx="36" cy="44" r="6.5" fill="#fff" stroke="none" />
+                <circle cx="18" cy="0" r="6.5" fill="#fff" stroke="none" />
+              </g>
+            </g>
+          </svg>
+        </div>
+        <h1>The AI Workflow Admin <span class="g">for Claude Code.</span></h1>
+        <p class="sub">Agents in Markdown. Workflows on a canvas. Runs from a chat box.</p>
+        <div class="row">
+          <span class="n s">Start</span><i class="l"></i><span class="n a">Research</span><i class="l"></i><span class="n a">Write</span
+          ><i class="l"></i><span class="n a">Review</span><i class="l"></i><span class="n e">Done</span>
+        </div>
+        <div class="feats">
+          <div class="f">
+            <b>1</b>
+            <div><strong>Predictable</strong><span>A deterministic engine decides what runs next, not another AI.</span></div>
+          </div>
+          <div class="f">
+            <b>2</b>
+            <div><strong>Safe by default</strong><span>Every agent gets only the files it needs.</span></div>
+          </div>
+          <div class="f">
+            <b>3</b>
+            <div><strong>Yours</strong><span>Your Claude login. No API key, no telemetry.</span></div>
+          </div>
+        </div>
+        <div class="foot"><span class="pill" id="url">__URL__</span><em>Open source · MIT</em></div>
+      </div>
+    </section>
+  </body>
+</html>

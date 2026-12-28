@@ -1,0 +1,299 @@
+{
+  "name": "aiwa",
+  "displayName": "%ext.displayName%",
+  "description": "%ext.description%",
+  "version": "0.1.0",
+  "publisher": "aiwa-dev",
+  "license": "MIT",
+  "author": "Irakli Gzirishvili",
+  "homepage": "https://github.com/IG-onGit/AIWA#readme",
+  "bugs": {
+    "url": "https://github.com/IG-onGit/AIWA/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/IG-onGit/AIWA"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "AI",
+    "Other"
+  ],
+  "keywords": [
+    "claude",
+    "claude code",
+    "agents",
+    "workflow",
+    "multi-agent"
+  ],
+  "icon": "media/marketplace-icon.png",
+  "main": "./dist/extension.js",
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "%capabilities.untrusted%"
+    },
+    "virtualWorkspaces": false
+  },
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "aiwa",
+          "title": "%view.container.title%",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "aiwa": [
+        {
+          "id": "aiwa.chats",
+          "name": "%view.chats.name%",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "aiwa.chats",
+        "contents": "%view.chats.welcome%"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "workbench.view.extension.aiwa",
+        "key": "ctrl+shift+a",
+        "mac": "cmd+shift+a"
+      }
+    ],
+    "commands": [
+      {
+        "command": "aiwa.open",
+        "title": "%command.open.title%",
+        "icon": "$(layout)"
+      },
+      {
+        "command": "aiwa.newChat",
+        "title": "%command.newChat.title%",
+        "icon": "$(add)"
+      },
+      {
+        "command": "aiwa.refresh",
+        "title": "%command.refresh.title%",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "aiwa.renameChat",
+        "title": "%command.renameChat.title%"
+      },
+      {
+        "command": "aiwa.deleteChat",
+        "title": "%command.deleteChat.title%"
+      },
+      {
+        "command": "aiwa.revealChat",
+        "title": "%command.revealChat.title%"
+      },
+      {
+        "command": "aiwa.diagnostics",
+        "title": "%command.diagnostics.title%"
+      },
+      {
+        "command": "aiwa.createSample",
+        "title": "%command.createSample.title%"
+      },
+      {
+        "command": "aiwa.addExample",
+        "title": "%command.addExample.title%"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "aiwa.newChat",
+          "when": "view == aiwa.chats",
+          "group": "navigation@1"
+        },
+        {
+          "command": "aiwa.open",
+          "when": "view == aiwa.chats",
+          "group": "navigation@2"
+        },
+        {
+          "command": "aiwa.refresh",
+          "when": "view == aiwa.chats",
+          "group": "navigation@3"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "aiwa.renameChat",
+          "when": "view == aiwa.chats && viewItem == chat",
+          "group": "1_edit"
+        },
+        {
+          "command": "aiwa.revealChat",
+          "when": "view == aiwa.chats && viewItem == chat",
+          "group": "1_edit"
+        },
+        {
+          "command": "aiwa.deleteChat",
+          "when": "view == aiwa.chats && viewItem == chat",
+          "group": "2_danger"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "%config.title%",
+      "properties": {
+        "aiwa.dataFolder": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "%config.dataFolder.description%"
+        },
+        "aiwa.claudePath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "%config.claudePath.description%"
+        },
+        "aiwa.autoOpenPanel": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.autoOpenPanel.description%"
+        },
+        "aiwa.maxConcurrency": {
+          "type": "number",
+          "default": 3,
+          "minimum": 1,
+          "description": "%config.maxConcurrency.description%"
+        },
+        "aiwa.defaultModel": {
+          "type": "string",
+          "default": "claude-sonnet-5-5",
+          "description": "%config.defaultModel.description%"
+        },
+        "aiwa.defaultEffort": {
+          "type": "string",
+          "default": "medium",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "description": "%config.defaultEffort.description%"
+        },
+        "aiwa.sandbox": {
+          "scope": "machine",
+          "type": "string",
+          "default": "auto",
+          "enum": [
+            "auto",
+            "required",
+            "off"
+          ],
+          "description": "%config.sandbox.description%"
+        },
+        "aiwa.agentTimeoutMinutes": {
+          "type": "number",
+          "default": 30,
+          "minimum": 1,
+          "description": "%config.agentTimeoutMinutes.description%"
+        },
+        "aiwa.loadUserClaudeConfig": {
+          "scope": "machine",
+          "type": "boolean",
+          "default": false,
+          "description": "%config.loadUserClaudeConfig.description%"
+        },
+        "aiwa.maxAttachmentMB": {
+          "type": "number",
+          "default": 25,
+          "description": "%config.maxAttachmentMB.description%"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "site": "node scripts/build-site.mjs _site",
+    "site:images": "node scripts/make-site-images.mjs",
+    "build:host": "node esbuild.mjs",
+    "build:webview": "vite build --config webview/vite.config.ts",
+    "build": "npm run build:host && npm run build:webview",
+    "watch:host": "node esbuild.mjs --watch",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p webview/tsconfig.json --noEmit",
+    "test": "vitest run",
+    "package": "npm run build && vsce package --no-dependencies",
+    "vscode:prepublish": "npm run build",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "prepare": "husky || true",
+    "lint-staged": "lint-staged",
+    "examples": "node scripts/gen-examples.mjs && prettier --write examples",
+    "test:integration": "node scripts/build-integration.mjs && node out/test/runTest.js",
+    "test:real-cli": "node scripts/run-real-cli.mjs",
+    "test:a11y": "node test/webview/a11y.mjs",
+    "screenshots": "node test/webview/screenshots.mjs"
+  },
+  "dependencies": {
+    "tree-kill": "^1.2.2",
+    "yaml": "^2.6.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@eslint/js": "^10.0.1",
+    "@types/dagre": "^0.7.52",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^22.0.0",
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "@types/vscode": "^1.90.0",
+    "@vitejs/plugin-react": "^4.3.0",
+    "@vscode/codicons": "^0.0.36",
+    "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^3.2.0",
+    "@xyflow/react": "^12.3.0",
+    "axe-core": "^4.14.1",
+    "dagre": "^0.8.5",
+    "esbuild": "^0.24.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.1",
+    "mocha": "^12.0.3",
+    "prettier": "^3.10.3",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-markdown": "^9.0.1",
+    "remark-gfm": "^4.0.1",
+    "typescript": "^5.6.0",
+    "typescript-eslint": "^8.77.0",
+    "vite": "^5.4.0",
+    "vitest": "^2.1.0"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,mjs,json,yml,yaml,md}": "prettier --write",
+    "*.{ts,tsx,mjs}": "eslint --fix"
+  },
+  "galleryBanner": {
+    "color": "#1e1e1e",
+    "theme": "dark"
+  },
+  "qna": "https://github.com/IG-onGit/AIWA/discussions"
+}

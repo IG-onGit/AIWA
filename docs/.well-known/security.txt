@@ -1,0 +1,5 @@
+Contact: https://github.com/IG-onGit/AIWA/security/advisories/new
+Expires: BUILD
+Preferred-Languages: en
+Policy: https://github.com/IG-onGit/AIWA/blob/main/SECURITY.md
+Canonical: https://ig-ongit.github.io/AIWA/.well-known/security.txt

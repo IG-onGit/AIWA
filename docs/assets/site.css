@@ -1,0 +1,363 @@
+/* Shared by the landing page and the documentation viewer. Colours come from the logo gradient. */
+:root {
+  --green: #38a169;
+  --violet: #9f7aea;
+  --red: #c53030;
+  --grad: linear-gradient(90deg, #38a169, #9f7aea 50%, #c53030);
+  --bg: #0f0d18;
+  --bg-soft: #151225;
+  --card: #1a1631;
+  --text: #ece9f7;
+  --muted: #a8a2c0;
+  --line: #2d2851;
+  --link: #b9a0f6;
+  --code-bg: #120f22;
+  --shadow: 0 10px 40px rgb(0 0 0 / 0.35);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #faf9ff;
+    --bg-soft: #f2effc;
+    --card: #ffffff;
+    --text: #1d1833;
+    --muted: #595373;
+    --line: #e1dcf2;
+    --link: #6b46c1;
+    --code-bg: #f4f1fc;
+    --shadow: 0 10px 30px rgb(80 60 140 / 0.12);
+    color-scheme: light;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-padding-top: 76px;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    16px/1.65 ui-sans-serif,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    Arial,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+a {
+  color: var(--link);
+}
+img,
+svg {
+  max-width: 100%;
+}
+code,
+pre,
+kbd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+}
+:focus-visible {
+  outline: 2px solid var(--violet);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.skip {
+  position: absolute;
+  left: -999px;
+  top: 8px;
+  background: var(--card);
+  color: var(--text);
+  padding: 8px 12px;
+  border-radius: 6px;
+  z-index: 100;
+}
+.skip:focus {
+  left: 8px;
+}
+
+/* top bar */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.topbar .inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+}
+.brand img {
+  height: 30px;
+  width: auto;
+  display: block;
+}
+.topbar nav {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+  align-items: center;
+}
+.topbar nav a {
+  color: var(--muted);
+  text-decoration: none;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 15px;
+}
+.topbar nav a:hover {
+  color: var(--text);
+  background: var(--bg-soft);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 20px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn:hover {
+  border-color: var(--violet);
+}
+.btn.primary {
+  border: 0;
+  color: #fff;
+  background: linear-gradient(90deg, #2f855a, #7f5ad5 55%, #b02a2a);
+  box-shadow: 0 6px 24px rgb(127 90 213 / 0.35);
+}
+.btn.primary:hover {
+  filter: brightness(1.1);
+}
+.btn.small {
+  padding: 6px 12px;
+  font-size: 14px;
+  border-radius: 8px;
+}
+
+/* Author blocks (landing page, menu of the documentation, "About the author" page) */
+.author-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 22px 8px 8px;
+  border-radius: 999px;
+  text-decoration: none;
+  color: var(--text);
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--card), var(--card)) padding-box,
+    var(--grad) border-box;
+  box-shadow: var(--shadow);
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+.author-pill:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 36px rgb(159 122 234 / 0.35);
+}
+.author-pill img {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid transparent;
+  background:
+    linear-gradient(var(--card), var(--card)) padding-box,
+    var(--grad) border-box;
+}
+.author-pill span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+  min-width: 0;
+}
+.author-pill small {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  font-weight: 700;
+  color: var(--muted);
+}
+.author-pill strong {
+  font-size: 1.05rem;
+}
+.author-pill em {
+  font-style: normal;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+.author-pill.small {
+  display: flex;
+  margin: 22px 4px 0 0;
+  padding: 6px 14px 6px 6px;
+  gap: 10px;
+  box-shadow: none;
+  border-left-width: 2px;
+}
+.author-pill.small img {
+  width: 40px;
+  height: 40px;
+  border-width: 2px;
+}
+.author-pill.small strong {
+  font-size: 0.95rem;
+}
+.author-pill[aria-current='page'] {
+  box-shadow: 0 0 0 3px rgb(159 122 234 / 0.35);
+}
+.author-card {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 28px;
+  align-items: center;
+  margin: 28px 0 8px;
+  padding: 26px 30px;
+  border-radius: 20px;
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--card), var(--card)) padding-box,
+    var(--grad) border-box;
+  box-shadow: var(--shadow);
+}
+.author-card .avatar {
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 4px solid transparent;
+  background:
+    linear-gradient(var(--card), var(--card)) padding-box,
+    var(--grad) border-box;
+}
+.author-card .author-name {
+  font-size: 1.35rem;
+  margin: 0 0 8px;
+}
+.author-card .author-name span {
+  color: var(--muted);
+}
+.author-card .author-roles {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+}
+.author-card .author-roles li::before {
+  content: '• ';
+}
+.author-card .author-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+}
+.chip-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.93rem;
+  text-decoration: none;
+}
+.chip-link:hover {
+  border-color: var(--violet);
+  transform: translateY(-1px);
+}
+@media (max-width: 620px) {
+  .author-card {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+  .author-card .author-links {
+    justify-content: center;
+  }
+  .author-pill em {
+    display: none;
+  }
+}
+
+/* menu icon button (docs sidebar, landing navigation) */
+.icon-btn {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+}
+.icon-btn:hover {
+  border-color: var(--violet);
+}
+.bars {
+  position: relative;
+  display: block;
+  width: 20px;
+  height: 14px;
+}
+.bars i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    top 0.2s;
+}
+.bars i:nth-child(1) {
+  top: 0;
+}
+.bars i:nth-child(2) {
+  top: 6px;
+}
+.bars i:nth-child(3) {
+  top: 12px;
+}
+.is-x .bars i:nth-child(1) {
+  top: 6px;
+  transform: rotate(45deg);
+}
+.is-x .bars i:nth-child(2) {
+  opacity: 0;
+}
+.is-x .bars i:nth-child(3) {
+  top: 6px;
+  transform: rotate(-45deg);
+}

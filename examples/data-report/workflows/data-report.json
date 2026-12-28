@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "id": "data-report",
+  "name": "Data report (JSON output)",
+  "description": "Analyst → writer → JSON",
+  "cover": {
+    "type": "auto"
+  },
+  "settings": {
+    "maxConcurrency": 3,
+    "maxTotalAgentRuns": 30,
+    "onNodeFailure": "stop"
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "type": "start",
+      "position": {
+        "x": 0,
+        "y": 40
+      }
+    },
+    {
+      "id": "an",
+      "type": "agent",
+      "agentId": "data-analyst",
+      "position": {
+        "x": 200,
+        "y": 40
+      },
+      "approvalGate": false,
+      "join": "all"
+    },
+    {
+      "id": "wr",
+      "type": "agent",
+      "agentId": "report-writer",
+      "position": {
+        "x": 440,
+        "y": 40
+      },
+      "approvalGate": false,
+      "join": "all"
+    },
+    {
+      "id": "end",
+      "type": "end",
+      "position": {
+        "x": 680,
+        "y": 40
+      },
+      "outputFormat": "Strict JSON only: {\"title\": string, \"summary\": string, \"key_findings\": string[], \"recommendations\": string[]}"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "start",
+      "target": "an",
+      "kind": "flow",
+      "targetPort": "left"
+    },
+    {
+      "id": "e2",
+      "source": "an",
+      "target": "wr",
+      "kind": "flow",
+      "targetPort": "left"
+    },
+    {
+      "id": "e3",
+      "source": "wr",
+      "target": "end",
+      "kind": "flow",
+      "targetPort": "left"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+name: Community
+on:
+  pull_request_target: { types: [opened, synchronize] }
+  issues: { types: [opened] }
+  schedule: [{ cron: '0 6 * * *' }]
+permissions: { contents: read, issues: write, pull-requests: write }
+jobs:
+  label:
+    if: github.event_name == 'pull_request_target'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/labeler@v5
+        with: { repo-token: '${{ secrets.GITHUB_TOKEN }}', configuration-path: .github/labeler.yml, sync-labels: true }
+  welcome:
+    if: github.event_name == 'issues' || (github.event_name == 'pull_request_target' && github.event.action == 'opened')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/first-interaction@v1
+        with:
+          repo-token: '${{ secrets.GITHUB_TOKEN }}'
+          issue-message: 'Thanks for opening your first issue in AIWA! 🎉 A maintainer will take a look. Running **AIWA: Show Diagnostics** and pasting the output helps a lot.'
+          pr-message: 'Thanks for your first pull request! 🎉 CI will run shortly; please check the contributing guide if anything fails.'
+  stale:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/stale@v9
+        with:
+          days-before-stale: 60
+          days-before-close: 14
+          stale-issue-label: stale
+          stale-pr-label: stale
+          exempt-issue-labels: 'pinned,security,roadmap'
+          stale-issue-message: 'This issue has had no activity for 60 days and will be closed in 14 days unless there is an update.'

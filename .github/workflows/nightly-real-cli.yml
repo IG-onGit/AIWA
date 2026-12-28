@@ -1,0 +1,24 @@
+name: Real CLI (nightly)
+# Runs a tiny workflow against the LATEST Claude Code CLI to catch breaking flag/stream changes.
+# Opt-in: needs a repository secret CLAUDE_CODE_OAUTH_TOKEN (create one with `claude setup-token`).
+on:
+  schedule: [{ cron: '17 3 * * *' }]
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  real-cli:
+    runs-on: ubuntu-latest
+    env: { CLAUDE_CODE_OAUTH_TOKEN: '${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}' }
+    steps:
+      - name: Check secret
+        id: s
+        run: echo "has=${{ env.CLAUDE_CODE_OAUTH_TOKEN != '' }}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.s.outputs.has == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.s.outputs.has == 'true'
+        with: { node-version: 22, cache: npm }
+      - if: steps.s.outputs.has == 'true'
+        run: npm ci && npm i -g @anthropic-ai/claude-code@latest && claude --version
+      - if: steps.s.outputs.has == 'true'
+        run: npm run test:real-cli

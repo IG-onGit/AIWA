@@ -1,0 +1,50 @@
+name: Bug report
+description: Something does not work as expected
+labels:
+  - bug
+  - triage
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: '1. …
+
+        2. …'
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: AIWA version
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - WSL / Remote-SSH / Dev Container
+    validations:
+      required: true
+  - type: textarea
+    id: diag
+    attributes:
+      label: Diagnostics
+      description: 'Run "AIWA: Show Diagnostics" and paste the output (no file contents are included).'
+      render: text
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant output / screenshots
+      description: Output panel → AIWA. Remove anything private.

@@ -1,0 +1,136 @@
+{
+  "schemaVersion": 1,
+  "id": "blog-pipeline",
+  "name": "Blog pipeline",
+  "description": "Research → draft → review loop → publish-ready post",
+  "cover": {
+    "type": "auto"
+  },
+  "settings": {
+    "maxConcurrency": 3,
+    "maxTotalAgentRuns": 30,
+    "onNodeFailure": "stop"
+  },
+  "nodes": [
+    {
+      "id": "n0",
+      "type": "start",
+      "position": {
+        "x": 0,
+        "y": 80
+      }
+    },
+    {
+      "id": "n1",
+      "type": "agent",
+      "agentId": "researcher",
+      "position": {
+        "x": 160,
+        "y": 80
+      },
+      "approvalGate": false,
+      "join": "all"
+    },
+    {
+      "id": "n2",
+      "type": "agent",
+      "agentId": "writer",
+      "position": {
+        "x": 400,
+        "y": 80
+      },
+      "approvalGate": true,
+      "join": "all"
+    },
+    {
+      "id": "n3",
+      "type": "agent",
+      "agentId": "reviewer",
+      "position": {
+        "x": 640,
+        "y": 80
+      },
+      "approvalGate": false,
+      "join": "all",
+      "routing": {
+        "field": "verdict",
+        "values": [
+          "approve",
+          "revise"
+        ]
+      }
+    },
+    {
+      "id": "n4",
+      "type": "agent",
+      "agentId": "fact-checker",
+      "position": {
+        "x": 160,
+        "y": 250
+      },
+      "approvalGate": false,
+      "join": "all"
+    },
+    {
+      "id": "n9",
+      "type": "end",
+      "position": {
+        "x": 880,
+        "y": 80
+      },
+      "outputFormat": "A Markdown blog post: an H1 title, a one-paragraph intro, 3–5 sections with H2 headings, and a short conclusion. No preamble."
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "n0",
+      "target": "n1",
+      "kind": "flow",
+      "targetPort": "left"
+    },
+    {
+      "id": "e6",
+      "source": "n1",
+      "target": "n4",
+      "kind": "delegate",
+      "targetPort": "top"
+    },
+    {
+      "id": "e2",
+      "source": "n1",
+      "target": "n2",
+      "kind": "flow"
+    },
+    {
+      "id": "e3",
+      "source": "n2",
+      "target": "n3",
+      "kind": "flow"
+    },
+    {
+      "id": "e4",
+      "source": "n3",
+      "target": "n9",
+      "kind": "flow",
+      "condition": {
+        "equals": "approve"
+      }
+    },
+    {
+      "id": "e5",
+      "source": "n3",
+      "target": "n2",
+      "kind": "flow",
+      "targetPort": "top",
+      "condition": {
+        "equals": "revise"
+      },
+      "loop": {
+        "maxIterations": 3,
+        "onExhausted": "continue-to:n9",
+        "resume": true
+      }
+    }
+  ]
+}
