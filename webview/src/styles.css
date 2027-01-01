@@ -908,7 +908,6 @@ button.danger .codicon {
   vertical-align: -0.125em;
 }
 
-
 /* The Describe view fills the whole editor area: title row at the top, text area in the middle, Submit at the bottom. */
 .canvas.gen {
   display: flex;
@@ -1188,7 +1187,6 @@ i.codicon {
   }
 }
 
-
 /* ───────── Profile page ───────── */
 
 .profile-views {
@@ -1302,10 +1300,11 @@ textarea.about {
 }
 .add-btn {
   padding: 5px 8px;
-}
+}
+
 .rec-path {
   overflow-wrap: anywhere;
-}
+}
 .badge.ps-deployed {
   background: #1e6b3e;
   color: #fff;
