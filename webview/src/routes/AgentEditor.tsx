@@ -61,7 +61,6 @@ export function AgentEditor({ id, go, state }: { id: string | null; go: (r: stri
         permissions: { preset: 'session-reader', projectAccess: 'none', shell: false, network: 'allowed' },
         limits: { maxTurns: 40, timeoutMinutes: 30 },
         outputSchema: null,
-        tags: [],
         color: '#4F7DF3',
       });
       setBody(AGENT_BODY_TEMPLATE);
@@ -79,6 +78,7 @@ export function AgentEditor({ id, go, state }: { id: string | null; go: (r: stri
   const perm = (patch: Partial<AgentFrontmatter['permissions']>) => set({ permissions: { ...fm.permissions, ...patch } });
   const efforts = supportedEfforts(fm.model);
   const project = fm.permissions.projectAccess;
+  const profile = fm.permissions.profileAccess ?? 'none';
   /** Checkbox state → stored permissions. Shell needs a project preset (or `custom` when there is no project access). */
   const setAccess = (a: { project: 'none' | 'read' | 'write'; shell: boolean; web: boolean }) => {
     const preset =
@@ -105,7 +105,6 @@ export function AgentEditor({ id, go, state }: { id: string | null; go: (r: stri
             description: fm.description,
             model: fm.model,
             effort: fm.effort,
-            tags: fm.tags,
             color: fm.color,
             maxTurns: fm.limits.maxTurns ?? 40,
             timeoutMinutes: fm.limits.timeoutMinutes ?? 30,
@@ -129,7 +128,6 @@ export function AgentEditor({ id, go, state }: { id: string | null; go: (r: stri
         description: g.description,
         model,
         effort: eff,
-        tags: g.tags,
         color: g.color,
         limits: { maxTurns: g.maxTurns, timeoutMinutes: g.timeoutMinutes },
         permissions: {
@@ -284,24 +282,6 @@ export function AgentEditor({ id, go, state }: { id: string | null; go: (r: stri
               />
             </label>
           </div>
-          <label>
-            Tags
-            <input
-              aria-describedby="tags-help"
-              value={fm.tags.join(', ')}
-              onChange={(e) =>
-                set({
-                  tags: e.target.value
-                    .split(',')
-                    .map((t) => t.trim())
-                    .filter(Boolean),
-                })
-              }
-            />
-            <span id="tags-help" className="muted small">
-              Short labels, separated by commas, that help you group and find agents (e.g. research, writing, review).
-            </span>
-          </label>
           <fieldset>
             <legend>Permissions</legend>
             <label className="check">
@@ -322,6 +302,23 @@ export function AgentEditor({ id, go, state }: { id: string | null; go: (r: stri
               Edit project files
             </label>
             <label className="check">
+              <input
+                type="checkbox"
+                checked={profile !== 'none'}
+                disabled={profile === 'write'}
+                onChange={(e) => perm({ profileAccess: e.target.checked ? 'read' : undefined })}
+              />{' '}
+              Read profile files
+            </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={profile === 'write'}
+                onChange={(e) => perm({ profileAccess: e.target.checked ? 'write' : 'read' })}
+              />{' '}
+              Edit profile files
+            </label>
+            <label className="check">
               <input type="checkbox" checked={access.shell} onChange={(e) => setAccess({ ...access, shell: e.target.checked })} /> Shell
               (Bash)
               {!state.sandboxAvailable && fm.permissions.shell && <span className="badge yellow">no sandbox on this OS</span>}
@@ -330,11 +327,9 @@ export function AgentEditor({ id, go, state }: { id: string | null; go: (r: stri
               <input type="checkbox" checked={access.web} onChange={(e) => setAccess({ ...access, web: e.target.checked })} /> Web access
               (WebFetch / WebSearch)
             </label>
-            <p className="muted small">
-              Every agent can always write its own folder and read its attachments and upstream agents' results.
-              {project === 'read' && !access.shell ? ' Project is read-only.' : ''}
-              {access.shell && !state.sandboxAvailable ? ' Without a sandbox (Windows) shell commands can still change files.' : ''}
-            </p>
+            {access.shell && !state.sandboxAvailable ? (
+              <p className="muted small">Without a sandbox (Windows) shell commands can still change files.</p>
+            ) : null}
             {fm.permissions.preset === 'custom' && (
               <details>
                 <summary>Advanced: directories and shell patterns</summary>

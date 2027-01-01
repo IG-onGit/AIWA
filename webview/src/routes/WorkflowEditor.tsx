@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import {
   Background,
   Controls,
@@ -63,7 +64,13 @@ function AgentCard({ data, selected }: NodeProps<RFNode>) {
   return (
     <div
       className={`fnode agent ${selected ? 'sel' : ''} ${!a ? 'missing' : ''} ${data.issue ? 'issue' : ''}`}
-      style={{ borderColor: !a || data.issue ? 'var(--vscode-errorForeground)' : a.color }}
+      style={
+        {
+          // An agent keeps the colour it was given, also while the workflow has a problem at this node (shown by the icon).
+          borderColor: a ? a.color : 'var(--vscode-errorForeground)',
+          '--node-color': a ? a.color : 'var(--vscode-errorForeground)',
+        } as CSSProperties
+      }
     >
       <Handle id="in-l" type="target" position={Position.Left} title="Input (left): output of the previous agent or Start" />
       <Handle
@@ -74,13 +81,21 @@ function AgentCard({ data, selected }: NodeProps<RFNode>) {
       />
       <div className="fname">
         {a ? a.name : `missing: ${n.agentId}`}
+        {data.issue && (
+          <span role="img" className="fissue" title={data.issue} aria-label={`Problem: ${data.issue}`}>
+            {' '}
+            <Icon name="error" />
+          </span>
+        )}
         {data.manager && (
           <span role="img" title="Manager: delegates to its child agents; children report problems back to it" aria-label="Manager">
             {' '}
             <Icon name="mortar-board" />
           </span>
         )}
-        {n.approvalGate && <span title="Approval gate"> 🛡</span>}
+        {n.approvalGate && (
+          <span title="Approve result: waits for your approval of this agent's result before the next agents start"> 🛡</span>
+        )}
         {n.routing && <span title={`Routing on "${n.routing.field}"`}> ⑂</span>}
       </div>
       {a && (
@@ -539,15 +554,13 @@ function Editor({ id, go }: { id: string; go: (r: string) => void }) {
                 <div
                   key={k}
                   className="pitem"
+                  style={{ borderColor: a.color }}
                   draggable
                   onDragStart={(e) => e.dataTransfer.setData('application/aiwa-agent', k)}
                   onDoubleClick={() => addNode(agentNode(k))}
                   title="Drag onto the canvas (or double-click)"
                 >
-                  <div>
-                    <span className="dot" style={{ background: a.color }} />
-                    {a.name}
-                  </div>
+                  <div className="fname">{a.name}</div>
                   <div className="muted small pmeta">
                     {modelLabel(a.model)} · {a.effort}
                   </div>
@@ -675,16 +688,16 @@ function Editor({ id, go }: { id: string; go: (r: string) => void }) {
                   ))}
                 </select>
               </label>
+              <label>
+                Start when
+                <select value={sn.join} onChange={(e) => patchNode(sn.id, { join: e.target.value })}>
+                  <option value="all">All active inputs are done</option>
+                  <option value="any">First input arrives</option>
+                </select>
+              </label>
               <label className="check">
                 <input type="checkbox" checked={sn.approvalGate} onChange={(e) => patchNode(sn.id, { approvalGate: e.target.checked })} /> 🛡
-                Approval gate
-              </label>
-              <label>
-                Join
-                <select value={sn.join} onChange={(e) => patchNode(sn.id, { join: e.target.value })}>
-                  <option value="all">all (wait for every active branch)</option>
-                  <option value="any">any (first arrival)</option>
-                </select>
+                Approve result
               </label>
               <label className="check">
                 <input
@@ -699,14 +712,16 @@ function Editor({ id, go }: { id: string; go: (r: string) => void }) {
               {sn.routing && (
                 <>
                   <label>
-                    Field
-                    <input
-                      value={sn.routing.field}
-                      onChange={(e) => patchNode(sn.id, { routing: { ...sn.routing!, field: e.target.value } })}
+                    Condition
+                    <textarea
+                      rows={3}
+                      placeholder="Describe what the decision is based on, e.g. Is the draft good enough to publish?"
+                      value={sn.routing.condition ?? ''}
+                      onChange={(e) => patchNode(sn.id, { routing: { ...sn.routing!, condition: e.target.value } })}
                     />
                   </label>
                   <label>
-                    Values (comma separated)
+                    Options (comma separated)
                     <input
                       value={sn.routing.values.join(', ')}
                       onChange={(e) =>

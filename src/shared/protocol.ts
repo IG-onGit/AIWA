@@ -2,6 +2,7 @@ import type { AgentFrontmatter } from '../schema/agent';
 import type { Workflow, Issue } from '../schema/workflow';
 import type { Chat, ChatMessage } from '../schema/chat';
 import type { RunState } from '../schema/run';
+import type { ProfileLink, ProfilePatch, ProfileRecord, RecordKind } from '../schema/profile';
 import type { NormalizedEvent } from '../claude/StreamParser';
 import type { GeneratedAgent } from '../chat/AgentGenerator';
 import type { GeneratedWorkflow } from '../chat/WorkflowGenerator';
@@ -34,7 +35,7 @@ export interface SettingsDto {
 export interface AppState {
   /** The project open in VS Code; its chats and runs live in `<folder>/.aiwa/sessions`. */
   folder: string | null;
-  /** The user's global folder with agents/ and workflows/; null until chosen. */
+  /** The user's global folder with agents/, workflows/ and profile/; null until chosen. */
   dataFolder: string | null;
   /** False when no data folder is set or it cannot be reached (deleted, unplugged drive, …). */
   dataFolderReady: boolean;
@@ -129,6 +130,29 @@ export interface ChatDetail {
   freeRunning: boolean;
 }
 
+export interface ProfileDto {
+  name: string;
+  role: string;
+  about: string;
+  links: ProfileLink[];
+  /** Set when networks.json cannot be read; links cannot be saved until it is fixed. */
+  linksError?: string;
+  /** Uploaded files, without the ones AIWA manages. */
+  files: { name: string; size: number }[];
+  /** Changes whenever the photo does; null = no photo. The image itself comes from `profile.photo`. */
+  photo: string | null;
+}
+export interface AddedFiles {
+  added: string[];
+  skipped: { name: string; reason: string }[];
+}
+export interface ProfileRecords {
+  /** Sorted, newest first. */
+  records: ProfileRecord[];
+  /** Items in the file that could not be read. They are kept in it. */
+  invalid: number;
+}
+
 export interface SaveAgentParams {
   id: string | null;
   frontmatter: AgentFrontmatter;
@@ -137,8 +161,14 @@ export interface SaveAgentParams {
 }
 export interface SendParams {
   chatId: string;
-  mode: 'run' | 'chat';
+  /** `run`: a workflow, `agent`: a single agent, `chat`: free chat with Claude. */
+  mode: 'run' | 'agent' | 'chat';
   workflowId?: string;
+  agentId?: string;
+  /** Run modes: give the entry agents a summary of the chat so far. */
+  recap?: boolean;
+  /** Free chat: let Claude read the user's profile for this message. */
+  profile?: boolean;
   text: string;
 }
 export interface RerunParams {
@@ -182,6 +212,23 @@ export interface Api {
   /** Single-shot Claude call (Sonnet 5.5, low effort) that composes a workflow from the existing agents. */
   'workflows.generate': { params: { description: string; current?: Workflow }; result: GeneratedWorkflow };
   'workflows.validate': { params: { workflow: Workflow }; result: Issue[] };
+  'profile.get': { params: void; result: ProfileDto };
+  /** Saves only the given fields; the others keep what is on disk. */
+  'profile.save': { params: ProfilePatch; result: void };
+  /** The photo as a data URL. */
+  'profile.photo': { params: void; result: string | null };
+  /** Native image picker; false when cancelled. */
+  'profile.setPhoto': { params: void; result: boolean };
+  'profile.removePhoto': { params: void; result: void };
+  /** Native file picker; copies the chosen files into the profile folder. */
+  'profile.addFiles': { params: void; result: AddedFiles };
+  'profile.deleteFile': { params: { name: string }; result: void };
+  'profile.records': { params: { kind: RecordKind }; result: ProfileRecords };
+  /** `id: null` adds a record. */
+  'profile.saveRecord': { params: { kind: RecordKind; id: string | null; data: Record<string, unknown> }; result: { id: string } };
+  'profile.deleteRecord': { params: { kind: RecordKind; id: string }; result: void };
+  /** Native folder picker; returns the choice without saving it. */
+  'profile.browseFolder': { params: { current?: string }; result: string | null };
   'chats.list': { params: void; result: ChatSummary[] };
   'chats.create': { params: { workflowId?: string } | void; result: { id: string } };
   'chats.get': { params: { id: string }; result: ChatDetail };
@@ -210,7 +257,7 @@ export type ReqMsg = { type: 'req'; id: number; method: Method; params: unknown 
 export type ResMsg = { type: 'res'; id: number; ok: true; result: unknown } | { type: 'res'; id: number; ok: false; error: string };
 
 export type HostEvent =
-  | { type: 'evt'; name: 'changed'; data: { scope: 'agents' | 'workflows' | 'chats' | 'settings' } }
+  | { type: 'evt'; name: 'changed'; data: { scope: 'agents' | 'workflows' | 'profile' | 'chats' | 'settings' } }
   | { type: 'evt'; name: 'run'; data: RunState }
   | { type: 'evt'; name: 'nodeEvent'; data: { runId: string; nodeId: string; event: NormalizedEvent } }
   | { type: 'evt'; name: 'chatMessage'; data: { chatId: string; message: ChatMessage } }

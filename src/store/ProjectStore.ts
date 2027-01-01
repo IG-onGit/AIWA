@@ -35,7 +35,7 @@ export async function uniqueId(dir: string, base: string, ext: string): Promise<
 
 /**
  * Where everything lives:
- * - agents and workflows are global, in the user's data folder (`dataRoot`);
+ * - agents, workflows and the profile are global, in the user's data folder (`dataRoot`);
  * - chats and runs belong to the open project, in `<root>/.aiwa/sessions`.
  */
 export class ProjectStore {
@@ -53,6 +53,9 @@ export class ProjectStore {
   }
   get workflowsDir() {
     return path.join(this.data, 'workflows');
+  }
+  get profileDir() {
+    return path.join(this.data, 'profile');
   }
   get sessionsDir() {
     return path.join(this.root, '.aiwa', 'sessions');

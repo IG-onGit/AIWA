@@ -10,6 +10,7 @@ import type { HostUi } from './chat/ChatService';
 import { ProjectStore } from './store/ProjectStore';
 import { AgentRepo } from './store/AgentRepo';
 import { WorkflowRepo } from './store/WorkflowRepo';
+import { ProfileRepo } from './store/ProfileRepo';
 import { findLegacy, importLegacy, isDirectory, normalizeDataFolder, prepareDataFolder } from './store/dataFolder';
 import type { AppState, HostEvent, SettingsDto } from './shared/protocol';
 import { DEFAULT_MODEL } from './shared/models';
@@ -110,6 +111,7 @@ export class Services {
   readonly store: ProjectStore;
   readonly agents: AgentRepo;
   readonly workflows: WorkflowRepo;
+  readonly profile: ProfileRepo;
   readonly chats: ChatService;
   private listeners = new Set<(e: HostEvent) => void>();
 
@@ -122,6 +124,7 @@ export class Services {
     let wfRef!: WorkflowRepo, agRef!: AgentRepo;
     this.agents = agRef = new AgentRepo(this.store, () => wfRef);
     this.workflows = wfRef = new WorkflowRepo(this.store, () => agRef);
+    this.profile = new ProfileRepo(this.store, (p) => Promise.resolve(vscode.workspace.fs.delete(vscode.Uri.file(p), { useTrash: true })));
     const ui: HostUi = {
       trash: (p) => Promise.resolve(vscode.workspace.fs.delete(vscode.Uri.file(p), { recursive: true, useTrash: true })),
       pickFiles: async () => (await vscode.window.showOpenDialog({ canSelectMany: true, openLabel: 'Attach' }))?.map((u) => u.fsPath) ?? [],
@@ -210,7 +213,8 @@ export class Services {
   /** Re-reads the setting and tells every view to reload. */
   applyDataFolder() {
     this.store.dataRoot = readDataFolder();
-    for (const scope of ['settings', 'agents', 'workflows'] as const) this.emit({ type: 'evt', name: 'changed', data: { scope } });
+    for (const scope of ['settings', 'agents', 'workflows', 'profile'] as const)
+      this.emit({ type: 'evt', name: 'changed', data: { scope } });
   }
 
   async browseDataFolder(current?: string): Promise<string | null> {
@@ -220,8 +224,35 @@ export class Services {
       canSelectFolders: true,
       canSelectMany: false,
       openLabel: 'Use this folder',
-      title: 'AIWA: folder for your agents and workflows',
+      title: 'AIWA: folder for your agents, workflows and profile',
       defaultUri: start ? vscode.Uri.file(start) : undefined,
+    });
+    return pick?.[0]?.fsPath ?? null;
+  }
+
+  /* ───────── profile pickers ───────── */
+
+  async pickPhoto(): Promise<string | undefined> {
+    const pick = await vscode.window.showOpenDialog({
+      openLabel: 'Use this image',
+      title: 'AIWA: profile photo',
+      filters: { Images: ['jpg', 'jpeg', 'png', 'webp', 'gif'] },
+    });
+    return pick?.[0]?.fsPath;
+  }
+
+  async pickProfileFiles(): Promise<string[]> {
+    const pick = await vscode.window.showOpenDialog({ canSelectMany: true, openLabel: 'Upload', title: 'AIWA: files for your profile' });
+    return pick?.map((u) => u.fsPath) ?? [];
+  }
+
+  async browseProjectFolder(current?: string): Promise<string | null> {
+    const pick = await vscode.window.showOpenDialog({
+      canSelectFiles: false,
+      canSelectFolders: true,
+      openLabel: 'Use this folder',
+      title: 'AIWA: project folder',
+      defaultUri: current && path.isAbsolute(current) && isDirectory(current) ? vscode.Uri.file(current) : undefined,
     });
     return pick?.[0]?.fsPath ?? null;
   }

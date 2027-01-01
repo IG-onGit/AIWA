@@ -214,6 +214,12 @@ main {
   border-color: transparent;
   min-width: 260px;
 }
+/* Workflow editor: the box hugs the name, so the unsaved-changes dot sits right next to it. */
+.wf .title-input {
+  field-sizing: content;
+  min-width: 8ch;
+  max-width: 60vw;
+}
 .title-input:hover,
 .title-input:focus {
   border-color: var(--vscode-input-border, #8886);
@@ -489,13 +495,16 @@ textarea.code {
   flex: 1;
 }
 .pitem {
-  padding: 6px 8px;
-  border: 1px solid var(--vscode-widget-border, #8884);
-  border-radius: 4px;
+  /* Looks like the agent's node on the canvas. */
+  padding: 5px 10px;
+  background: var(--vscode-editorWidget-background);
+  color: var(--vscode-foreground);
+  border: 1px solid var(--vscode-widget-border, #8886);
+  border-radius: 8px;
   cursor: grab;
 }
 .pitem:hover {
-  border-color: var(--vscode-focusBorder);
+  outline: 2px solid var(--vscode-focusBorder);
 }
 .canvas {
   position: relative;
@@ -515,11 +524,14 @@ textarea.code {
   border-width: 2px;
 }
 .fnode.sel {
-  outline: 2px solid var(--vscode-focusBorder);
+  /* A glow in the node's own colour, so a selected node keeps the border colour its agent was given. */
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--node-color, var(--vscode-focusBorder)) 60%, transparent);
 }
-.fnode.missing,
-.fnode.issue {
+.fnode.missing {
   border-color: var(--vscode-errorForeground);
+}
+.fissue {
+  color: var(--vscode-errorForeground);
 }
 .fnode.term {
   border-radius: 20px;
@@ -701,7 +713,8 @@ textarea.code {
   color: #fff;
 }
 .mini {
-  width: 100%;
+  max-width: 100%;
+  height: auto;
   max-height: 150px;
 }
 .medge {
@@ -895,9 +908,6 @@ button.danger .codicon {
   vertical-align: -0.125em;
 }
 
-.pmeta {
-  margin-left: 14px;
-}
 
 /* The Describe view fills the whole editor area: title row at the top, text area in the middle, Submit at the bottom. */
 .canvas.gen {
@@ -1053,6 +1063,16 @@ button.danger .codicon {
   opacity: 1;
   background: var(--vscode-toolbar-hoverBackground, #8883);
 }
+/* read-aloud button: just left of the copy button, on your messages and Claude's replies only */
+.speak-msg {
+  right: 36px;
+}
+.speak-msg[aria-pressed='true'] {
+  opacity: 1;
+}
+.msg.has-speak {
+  padding-right: 70px;
+}
 
 /* small status rows in the chat (decisions, attachments, "Claude is working"): the icon and its label share a middle line */
 .note-row {
@@ -1146,4 +1166,229 @@ input[type='radio']:disabled {
 /* An icon next to text is centred on the text, not resting on its baseline (which made it look too high). */
 i.codicon {
   vertical-align: -0.15em;
+}
+
+/* Search, sort and "New" on the Workflows and Agents pages: one group, at the right edge of the header. */
+.page-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+@media (max-width: 640px) {
+  .page-tools {
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+  }
+  .page-tools .search {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+
+/* ───────── Profile page ───────── */
+
+.profile-views {
+  flex-wrap: wrap;
+}
+.profile-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+@media (max-width: 800px) {
+  .profile-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.photo-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.photo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1px solid var(--vscode-widget-border, #8884);
+  background: var(--vscode-editorWidget-background);
+  color: var(--vscode-descriptionForeground);
+}
+.photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photo-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+textarea.about {
+  min-height: 260px;
+}
+.subtabs {
+  display: flex;
+  border-bottom: 1px solid var(--vscode-widget-border, #8884);
+}
+.subpanel {
+  padding: 10px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.subpanel p {
+  margin: 0;
+}
+.plain-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.item-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 3px 4px;
+}
+.plain-list > .item-row {
+  border-bottom: 1px solid var(--vscode-widget-border, #8882);
+}
+.item-name {
+  flex: 0 0 30%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.item-detail,
+.item-file {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.new-link input:first-child {
+  flex: 0 0 30%;
+  min-width: 0;
+}
+.new-link input:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.upload-row {
+  width: 100%;
+  background: transparent;
+  color: var(--vscode-foreground);
+  border: 1px dashed var(--vscode-widget-border, #8886);
+  padding: 8px;
+}
+
+.records {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+.records h2 {
+  margin: 0;
+}
+.add-btn {
+  padding: 5px 8px;
+}
+.rec-path {
+  overflow-wrap: anywhere;
+}
+.badge.ps-deployed {
+  background: #1e6b3e;
+  color: #fff;
+}
+.badge.ps-suspended {
+  background: #b42318;
+  color: #fff;
+}
+.badge.ps-building {
+  background: #d9a400;
+  color: #000;
+}
+.badge.ps-announced {
+  background: #1f5fa8;
+  color: #fff;
+}
+
+.record-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  border: 1px solid var(--vscode-widget-border, #8886);
+  border-radius: 8px;
+  background: var(--vscode-editorWidget-background, var(--vscode-editor-background));
+  color: var(--vscode-foreground);
+  box-shadow: 0 6px 24px #0008;
+}
+.record-dialog::backdrop {
+  background: #0008;
+}
+.record-dialog form {
+  padding: 16px;
+}
+.record-dialog h2 {
+  margin: 0;
+}
+.record-dialog p {
+  margin: 0;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.field {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.field.half {
+  grid-column: auto;
+}
+@media (max-width: 460px) {
+  .field.half {
+    grid-column: 1 / -1;
+  }
+}
+.field [aria-invalid='true'] {
+  border-color: var(--vscode-errorForeground);
+}
+.folder-field {
+  flex-wrap: nowrap;
+}
+.folder-field input {
+  flex: 1;
+  min-width: 0;
+}
+.folder-field button {
+  flex: none;
+}
+.dialog-actions {
+  justify-content: flex-end;
+}
+/* the browser draws the calendar button: tell it which kind of theme it is on */
+.vscode-dark input[type='date'],
+.vscode-high-contrast:not(.vscode-high-contrast-light) input[type='date'] {
+  color-scheme: dark;
+}
+.grid .clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 60ch;
 }

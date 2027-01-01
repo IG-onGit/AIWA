@@ -24,7 +24,8 @@ export function buildArgs(inv: AgentInvocation, caps: Capabilities, opts: { tmpD
   const p = inv.plan;
   if (caps.addDir && p.addDirs.length) a.push('--add-dir', ...p.addDirs);
   a.push('--permission-mode', p.permissionMode);
-  if (caps.tools) a.push('--tools', p.tools.join(','));
+  // No `--tools` allow-list: the agent keeps Claude Code's full toolset (sub-agents included). What the agent's
+  // permissions turn off is in `--disallowedTools`, and sub-agents inherit those rules.
   if (p.allowedTools.length) a.push('--allowedTools', ...p.allowedTools);
   if (p.disallowedTools.length) a.push('--disallowedTools', ...p.disallowedTools);
   if (caps.restricted && p.restricted) a.push('--restricted');
@@ -63,5 +64,6 @@ export function buildChatArgs(inv: ChatInvocation, caps: Capabilities): string[]
   a.push(inv.resume ? '--resume' : '--session-id', inv.sessionId);
   if (caps.name) a.push('--name', inv.label);
   if (caps.addDir && inv.addDirs.length) a.push('--add-dir', ...inv.addDirs);
+  if (inv.deny?.length) a.push('--disallowedTools', ...inv.deny);
   return a;
 }

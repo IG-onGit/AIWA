@@ -5,15 +5,20 @@ import { randomUUID } from 'crypto';
 import { ChatSchema } from '../schema/chat';
 import type { Chat, ChatMessage, MessageType } from '../schema/chat';
 import type { RunState } from '../schema/run';
+import { WorkflowSchema } from '../schema/workflow';
+import type { Workflow } from '../schema/workflow';
 import { WorkflowEngine } from '../engine/WorkflowEngine';
 import type { AgentRunner } from '../claude/types';
-import { generateAgent } from './AgentGenerator';
+import { generateAgent, runOneShot } from './AgentGenerator';
 import type { GeneratedAgent } from './AgentGenerator';
 import { generateWorkflow } from './WorkflowGenerator';
 import type { GeneratedWorkflow } from './WorkflowGenerator';
+import { buildRecapPrompt, fallbackRecap, freeChatNote, transcriptLine } from './recap';
 import type { AskAnswer, AskQuestion, AskRequest, ChatDetail, ChatSummary, HostEvent } from '../shared/protocol';
 import type { PermissionDecision, PermissionRequest } from '../claude/types';
 import { summarizeInput } from '../claude/StreamParser';
+import { blockRules, editRules } from '../permissions/PermissionMapper';
+import { profileGuide } from '../shared/profileGuide';
 import { ProjectStore, assertSafeId, readText, writeAtomic } from '../store/ProjectStore';
 import type { AgentRepo } from '../store/AgentRepo';
 import type { WorkflowRepo } from '../store/WorkflowRepo';
@@ -45,6 +50,11 @@ export interface ChatServiceDeps {
   log: (level: 'info' | 'warn' | 'error', msg: string) => void;
 }
 
+/** A single agent is run as a three-node workflow (Start, the agent, Stop). Its id starts with this, so its messages can say "agent". */
+const SINGLE_AGENT = 'single-agent-';
+const agentRunInfo = (wf: Workflow) =>
+  wf.id.startsWith(SINGLE_AGENT) ? { agentId: wf.id.slice(SINGLE_AGENT.length), agentName: wf.name } : {};
+
 const stamp = () => {
   const d = new Date();
   const p = (n: number) => String(n).padStart(2, '0');
@@ -65,6 +75,7 @@ export class ChatService {
     this.engine = new WorkflowEngine({
       runner: d.runner,
       projectRoot: d.store.root,
+      profileDir: () => this.profileDir(),
       sandboxAvailable: d.sandboxAvailable,
       globalConcurrency: () => d.settings().maxConcurrency,
       timeoutMinutes: () => d.settings().timeoutMinutes,
@@ -79,6 +90,12 @@ export class ChatService {
         if (s) void this.append(s.chatId, 'approval_request', { runId, nodeId });
       },
     });
+  }
+
+  /** The user's profile folder, when there is one (the data folder may be unset or on a missing drive). */
+  private profileDir(): string | undefined {
+    const dir = this.d.store.dataRoot && this.d.store.profileDir;
+    return dir && fssync.existsSync(dir) ? dir : undefined;
   }
 
   /* ───────── chats ───────── */
@@ -285,9 +302,14 @@ export class ChatService {
         (agents[a] && ['project-reader', 'project-editor'].includes(agents[a].frontmatter.permissions.preset)) ||
         agents[a]?.frontmatter.permissions.projectAccess === 'write',
     );
-    if (shell.length || project.length) {
+    const profile = (access: 'read' | 'write') => agentIds.filter((a) => agents[a]?.frontmatter.permissions.profileAccess === access);
+    const [reads, edits] = [profile('read'), profile('write')];
+    if (shell.length || project.length || reads.length || edits.length) {
+      // This text is also the key of "don't ask again": the profile part is only there when an agent uses the profile.
       const ok = await this.d.ui.confirmRun(
-        `${shell.length} agent(s) request shell access (${shell.join(', ') || '–'}); ${project.length} request project file access (${project.join(', ') || '–'}).`,
+        `${shell.length} agent(s) request shell access (${shell.join(', ') || '–'}); ${project.length} request project file access (${project.join(', ') || '–'}).` +
+          (reads.length ? ` ${reads.length} may read your profile (${reads.join(', ')}).` : '') +
+          (edits.length ? ` ${edits.length} may read and edit your profile (${edits.join(', ')}).` : ''),
       );
       if (!ok) throw new Error('Run cancelled.');
     }
@@ -300,21 +322,55 @@ export class ChatService {
       throw new Error('A workflow is still running in this chat. Wait until it finishes, or stop it first.');
   }
 
-  async launchRun(chatId: string, workflowId: string, task: string): Promise<string> {
+  async launchRun(chatId: string, workflowId: string, task: string, opts: { recap?: boolean } = {}): Promise<string> {
     await this.assertNoActiveRun(chatId);
-    const chat = await this.readChat(chatId);
     const wf = (await this.d.workflows.get(workflowId)).workflow;
-    const agents = await this.d.agents.loadAll();
+    return this.startRun(chatId, wf, await this.d.agents.loadAll(), task, opts);
+  }
+
+  /** Runs one agent on its own: the same machinery as a workflow (run card, permission check, result message). */
+  async launchAgentRun(chatId: string, agentId: string, task: string, opts: { recap?: boolean } = {}): Promise<string> {
+    await this.assertNoActiveRun(chatId);
+    const agent = (await this.d.agents.loadAll())[agentId];
+    if (!agent) throw new Error(`Agent "${agentId}" was not found or its file is invalid.`);
+    const wf = WorkflowSchema.parse({
+      id: SINGLE_AGENT + agentId,
+      name: agent.frontmatter.name,
+      description: `Runs the agent "${agent.frontmatter.name}" on its own.`,
+      nodes: [
+        { id: 'start', type: 'start', position: { x: 0, y: 0 } },
+        { id: 'n1', type: 'agent', agentId, position: { x: 160, y: 0 } },
+        { id: 'end', type: 'end', position: { x: 380, y: 0 } },
+      ],
+      edges: [
+        { id: 'e1', source: 'start', target: 'n1' },
+        { id: 'e2', source: 'n1', target: 'end' },
+      ],
+    });
+    return this.startRun(chatId, wf, { [agentId]: agent }, task, opts);
+  }
+
+  private async startRun(
+    chatId: string,
+    wf: Workflow,
+    agents: Record<string, import('../schema/agent').Agent>,
+    task: string,
+    opts: { recap?: boolean } = {},
+  ): Promise<string> {
+    const workflowId = wf.id;
+    const chat = await this.readChat(chatId);
     await this.guardRun(
       wf.nodes.flatMap((n) => (n.type === 'agent' ? [n.agentId] : [])),
       agents,
     );
+    // After the permission check, so declining it does not cost a Claude call. Nothing to pass in an empty chat.
+    const recap = opts.recap ? await this.buildRecap(chatId) : undefined;
     const runId = await this.nextRunId(chatId, workflowId);
     const sessionDir = this.d.store.sessionDir(chatId);
     const attachmentsDir = path.join(sessionDir, 'attachments');
     await fs.mkdir(attachmentsDir, { recursive: true });
     await this.writeChat({ ...chat, runs: [...chat.runs, runId], title: chat.title === 'New chat' ? titleFrom(task) : chat.title });
-    await this.append(chatId, 'run_started', { runId, workflowId, task });
+    await this.append(chatId, 'run_started', { runId, workflowId, task, ...agentRunInfo(wf), ...(recap ? { recap: true } : {}) });
     await this.engine.start({
       chatId,
       sessionDir,
@@ -322,11 +378,81 @@ export class ChatService {
       workflow: wf,
       agents,
       task,
+      recap,
       attachments: await this.attachmentPaths(chatId),
       attachmentsDir,
     });
     this.d.emit({ type: 'evt', name: 'changed', data: { scope: 'chats' } });
     return runId;
+  }
+
+  /* ───────── chat recap ───────── */
+
+  private recapFile(chatId: string) {
+    return path.join(this.d.store.sessionDir(chatId), 'recap.json');
+  }
+  private async readMessages(chatId: string): Promise<ChatMessage[]> {
+    try {
+      return (await readText(this.msgFile(chatId)))
+        .split('\n')
+        .filter(Boolean)
+        .flatMap((l) => {
+          try {
+            return [JSON.parse(l) as ChatMessage];
+          } catch {
+            return [];
+          }
+        });
+    } catch {
+      return [];
+    }
+  }
+
+  /**
+   * A summary of the chat so far, written by Claude with the chat's own model and effort (the selectors at the top of the chat).
+   * It is kept in recap.json and only brought up to date with the messages that are new since, so asking again without
+   * new messages is instant and a later ask summarises just the new part.
+   */
+  async buildRecap(chatId: string): Promise<string | undefined> {
+    const messages = await this.readMessages(chatId);
+    let cache: { upTo: string; text: string } | undefined;
+    try {
+      cache = JSON.parse(await readText(this.recapFile(chatId)));
+    } catch {
+      /* no recap yet */
+    }
+    const from = cache ? messages.findIndex((m) => m.id === cache!.upTo) + 1 : 0;
+    const fresh = messages.slice(from).flatMap((m) => transcriptLine(m) ?? []);
+    if (!fresh.length) return cache?.text;
+    const chat = await this.readChat(chatId);
+    const st = this.d.settings();
+    try {
+      const text = (
+        await runOneShot(this.d.runner, buildRecapPrompt(cache?.text, fresh.join('\n\n')), {
+          label: 'aiwa:recap',
+          model: chat.freeChat.model,
+          effort: chat.freeChat.effort,
+          projectRoot: this.d.store.root,
+          sandbox: st.sandbox,
+          sandboxAvailable: this.d.sandboxAvailable,
+          loadUserConfig: st.loadUserConfig,
+        })
+      ).trim();
+      if (!text) throw new Error('Claude returned an empty recap.');
+      await writeAtomic(
+        this.recapFile(chatId),
+        JSON.stringify(
+          { upTo: messages[messages.length - 1].id, text, model: chat.freeChat.model, effort: chat.freeChat.effort },
+          null,
+          2,
+        ) + '\n',
+      );
+      return text;
+    } catch (e) {
+      // The run should not fail because the summary did: pass the newest messages as they are, and try again next time.
+      this.d.log('warn', `Chat recap: ${(e as Error).message}; passing the latest messages instead.`);
+      return fallbackRecap(cache?.text, fresh);
+    }
   }
 
   async rerun(chatId: string, runId: string, nodeId: string, instructions?: string): Promise<string> {
@@ -346,6 +472,7 @@ export class ChatService {
       runId: newId,
       workflowId: old.workflowId,
       task: old.task,
+      ...agentRunInfo(old.workflow),
       rerunOf: runId,
       fromNode: nodeId,
     });
@@ -356,6 +483,7 @@ export class ChatService {
       workflow: old.workflow,
       agents,
       task: old.task,
+      recap: old.recap,
       attachments: await this.attachmentPaths(chatId),
       attachmentsDir: path.join(sessionDir, 'attachments'),
       seed: { state: old, fromNodeId: nodeId, instructions },
@@ -420,6 +548,7 @@ export class ChatService {
           workflowId: s.workflow.id,
           text,
           warning: s.nodes[n.id].warning,
+          ...agentRunInfo(s.workflow),
         });
     }
   }
@@ -480,7 +609,7 @@ export class ChatService {
     const st = this.d.settings();
     const agents = (await this.d.agents.list())
       .filter((a) => a.valid)
-      .map((a) => ({ id: a.id, name: a.name, description: a.description, model: a.model, tags: [] as string[] }));
+      .map((a) => ({ id: a.id, name: a.name, description: a.description, model: a.model }));
     return generateWorkflow(
       this.d.runner,
       description,
@@ -600,7 +729,7 @@ export class ChatService {
     f.abort.abort();
   }
 
-  async sendFree(chatId: string, text: string) {
+  async sendFree(chatId: string, text: string, opts: { profile?: boolean } = {}) {
     await this.assertNoActiveRun(chatId);
     if (this.free.has(chatId)) throw new Error('Claude is still working on the previous message.');
     if (!this.d.ui.isTrusted()) throw new Error('Chat is disabled in Restricted Mode.');
@@ -619,19 +748,35 @@ export class ChatService {
       // Sessions started before chat moved to the project folder cannot be resumed from there.
       const resume = !!chat.freeChat.claudeSessionId && chat.freeChat.projectCwd;
       const sessionId = resume ? chat.freeChat.claudeSessionId! : randomUUID();
+      // The free chat is its own Claude session: tell it about runs that happened since it last spoke (always on).
+      const messages = await this.readMessages(chatId);
+      const note = freeChatNote(messages, resume ? chat.freeChat.syncedMessageId : null, (runId, nodeId) =>
+        path.join(this.runDir(chatId, runId), 'final', nodeId, 'output.md'),
+      );
+      const syncedMessageId = messages[messages.length - 1]?.id ?? null;
+      const profileDir = opts.profile ? this.profileDir() : undefined;
+      const notes = [
+        note,
+        profileDir && ['The user allowed you to use their profile for this message.', ...profileGuide(profileDir, 'read')].join('\n'),
+      ].filter(Boolean);
       let streamed = '';
       emitStream({ text: '' });
       const res = await this.d.runner.chat(
         {
           label: `aiwa:${chatId}:chat`,
           cwd: this.d.store.root,
-          prompt: text,
+          prompt: notes.length ? `${notes.join('\n\n')}\n\n---\nThe user's message:\n${text}` : text,
           model: chat.freeChat.model,
           effort: chat.freeChat.effort,
           permissionMode: chat.freeChat.permissionMode,
           sessionId,
           resume,
-          addDirs: [attachments, ...runDirs].filter((p) => fssync.existsSync(p)),
+          addDirs: [attachments, ...runDirs, ...(profileDir ? [profileDir] : [])].filter((p) => fssync.existsSync(p)),
+          // Ticked: read-only, and "Accept edits" must not cover the profile. Unticked: closed, as for agents without access.
+          ...(() => {
+            const dir = this.profileDir();
+            return dir ? { deny: opts.profile ? editRules(dir) : blockRules(dir) } : {};
+          })(),
         },
         {
           onEvent: (e) => {
@@ -657,7 +802,7 @@ export class ChatService {
       if (res.sessionId || res.ok)
         await this.writeChat({
           ...latest,
-          freeChat: { ...latest.freeChat, claudeSessionId: res.sessionId ?? sessionId, projectCwd: true },
+          freeChat: { ...latest.freeChat, claudeSessionId: res.sessionId ?? sessionId, projectCwd: true, syncedMessageId },
         });
       if (res.ok) await this.append(chatId, 'assistant_message', { text: res.text, usage: res.usage });
       else if (res.error?.kind === 'cancelled')

@@ -25,7 +25,7 @@ export const NodeSchema = z.discriminatedUnion('type', [
       .optional(),
     approvalGate: z.boolean().default(false),
     join: z.enum(['all', 'any']).default('all'),
-    routing: z.object({ field: z.string().min(1), values: z.array(z.string().min(1)).min(1) }).optional(),
+    routing: z.object({ field: z.string().min(1), values: z.array(z.string().min(1)).min(1), condition: z.string().optional() }).optional(),
   }),
 ]);
 
@@ -253,11 +253,15 @@ const label = (n: WorkflowNode) => (n.type === 'agent' ? n.agentId : n.type);
 export const hasErrors = (issues: Issue[]) => issues.some((i) => i.level === 'error');
 
 /** Auto-generated JSON schema for a routing node (§7.4). */
-export function routingSchema(routing: { field: string; values: string[] }) {
+export function routingSchema(routing: { field: string; values: string[]; condition?: string }) {
   return {
     type: 'object',
     properties: {
-      [routing.field]: { type: 'string', enum: routing.values },
+      [routing.field]: {
+        type: 'string',
+        enum: routing.values,
+        ...(routing.condition?.trim() ? { description: routing.condition.trim() } : {}),
+      },
       reason: { type: 'string' },
     },
     required: [routing.field],

@@ -1,11 +1,13 @@
 import { z } from 'zod';
 import { AgentFrontmatterSchema } from '../schema/agent';
 import { GeneratedAgentSchema } from '../chat/AgentGenerator';
+import { ProfilePatchSchema, RECORD_KINDS } from '../schema/profile';
 import { WorkflowSchema } from '../schema/workflow';
 import type { Method } from '../shared/protocol';
 
 const id = z.string().min(1).max(200);
 const chatId = z.string().min(1).max(200);
+const kind = z.enum(RECORD_KINDS);
 const effort = z.enum(['low', 'medium', 'high', 'xhigh', 'max']);
 
 /** Runtime validation of every webview → host request. Methods with no params accept anything and ignore it. */
@@ -39,11 +41,26 @@ export const paramSchemas: Partial<Record<Method, z.ZodTypeAny>> = {
   'workflows.save': z.object({ workflow: WorkflowSchema }),
   'workflows.generate': z.object({ description: z.string().min(1).max(8000), current: WorkflowSchema.optional() }),
   'workflows.validate': z.object({ workflow: WorkflowSchema }),
+  'profile.save': ProfilePatchSchema,
+  'profile.deleteFile': z.object({ name: z.string().min(1).max(500) }),
+  'profile.records': z.object({ kind }),
+  // `data` is checked against the schema of its kind when it is saved.
+  'profile.saveRecord': z.object({ kind, id: id.nullable(), data: z.record(z.unknown()) }),
+  'profile.deleteRecord': z.object({ kind, id }),
+  'profile.browseFolder': z.object({ current: z.string().max(4000).optional() }),
   'chats.create': z.object({ workflowId: id.optional() }).optional(),
   'chats.get': z.object({ id: chatId }),
   'chats.delete': z.object({ id: chatId }),
   'chats.rename': z.object({ id: chatId, title: z.string() }),
-  'chats.send': z.object({ chatId, mode: z.enum(['run', 'chat']), workflowId: id.optional(), text: z.string().min(1) }),
+  'chats.send': z.object({
+    chatId,
+    mode: z.enum(['run', 'agent', 'chat']),
+    workflowId: id.optional(),
+    agentId: id.optional(),
+    recap: z.boolean().optional(),
+    profile: z.boolean().optional(),
+    text: z.string().min(1),
+  }),
   'chats.detach': z.object({ chatId, name: z.string().min(1).max(500) }),
   'chats.attach': z.object({ chatId, paths: z.array(z.string()).optional() }),
   'chats.setFree': z.object({

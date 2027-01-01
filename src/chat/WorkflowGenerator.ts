@@ -10,7 +10,6 @@ export interface AgentBrief {
   name: string;
   description: string;
   model: string;
-  tags: string[];
 }
 
 const GenNode = z.object({
@@ -19,7 +18,7 @@ const GenNode = z.object({
   agentId: z.string().optional(),
   approvalGate: z.boolean().optional(),
   join: z.enum(['all', 'any']).optional(),
-  routing: z.object({ field: z.string().min(1), values: z.array(z.string().min(1)).min(1) }).optional(),
+  routing: z.object({ field: z.string().min(1), values: z.array(z.string().min(1)).min(1), condition: z.string().optional() }).optional(),
   outputFormat: z.string().optional(),
   overrides: z
     .object({ model: z.string().nullable().optional(), effort: z.enum(['low', 'medium', 'high', 'xhigh', 'max']).nullable().optional() })
@@ -40,12 +39,7 @@ const GenSchema = z.object({
 });
 
 export function buildWorkflowPrompt(description: string, agents: AgentBrief[], current?: Workflow): string {
-  const list = agents
-    .map(
-      (a) =>
-        `- id: ${a.id} | name: ${a.name} | ${a.description || 'no description'}${a.tags.length ? ` | tags: ${a.tags.join(', ')}` : ''}`,
-    )
-    .join('\n');
+  const list = agents.map((a) => `- id: ${a.id} | name: ${a.name} | ${a.description || 'no description'}`).join('\n');
   const existing = current
     ? JSON.stringify({
         name: current.name,
@@ -77,7 +71,7 @@ Rules:
 - Every node must be reachable from Start and must reach a Stop node. Edges are "flow" by default: the source's result is passed to the target. Several outgoing edges run in parallel; a node with several incoming edges waits for all of them (set "join": "any" to start when any one arrives).
 - Prefer a simple graph. Use only the agents the description needs.
 - Optional: "approvalGate": true on an agent node pauses for human approval of its result.
-- Optional routing: give an agent node "routing": {"field": "<name>", "values": ["a","b"]} and add a "condition": {"equals": "a"} to each of its outgoing edges.
+- Optional routing: give an agent node "routing": {"field": "verdict", "condition": "<what the choice depends on>", "values": ["a","b"]} and add a "condition": {"equals": "a"} to each of its outgoing edges.
 - Optional loop (e.g. reviewer sends work back): an edge back to an earlier node with "loop": {"maxIterations": 3}.
 - Optional manager: an edge with "kind": "delegate" from a manager agent to a child agent. A child is connected ONLY by that delegate edge (never by flow edges); the manager itself sits in the main flow.
 

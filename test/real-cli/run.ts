@@ -31,11 +31,12 @@ async function main() {
   }
   console.log(`claude ${cli.version} at ${cli.path}`);
   const runner = new ClaudeRunner({ exe: cli.path!, capabilities: cli.capabilities, log: () => {} });
-  const exec = async (name: string, workflow: unknown, agents: Record<string, Agent>, task: string, project?: string) => {
+  const exec = async (name: string, workflow: unknown, agents: Record<string, Agent>, task: string, project?: string, profile?: string) => {
     const root = project ?? fs.mkdtempSync(path.join(os.tmpdir(), 'aiwa-real-'));
     const engine = new WorkflowEngine({
       runner,
       projectRoot: root,
+      profileDir: () => profile,
       globalConcurrency: () => 2,
       timeoutMinutes: () => 4,
       sandbox: () => 'auto',
@@ -203,6 +204,57 @@ async function main() {
     check('project-editor writes from the shell', /SHELL/.test(inProject('shell.txt')), inProject('shell.txt'));
     check("nobody changes another agent's result", !/CHANGED/.test(text(upstream)), text(upstream));
     fs.unlinkSync(project); // the link only
+    fs.rmSync(base, { force: true, recursive: true });
+  }
+
+  // E. the profile folder: blocked without access, read-only with "read", editable with "write". The path has a space.
+  {
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'aiwa-real-'));
+    const project = path.join(base, 'project');
+    const profile = path.join(base, 'my data', 'profile');
+    for (const d of [project, profile]) fs.mkdirSync(d, { recursive: true });
+    fs.writeFileSync(path.join(profile, 'about.md'), '# Zebulon Quill\n');
+    for (const f of ['none.txt', 'read.txt', 'write.txt']) fs.writeFileSync(path.join(profile, f), 'original');
+    const ids = ['none', 'read', 'write'];
+    const wf = {
+      id: 'e',
+      name: 'E',
+      nodes: [
+        { id: 's', type: 'start', position: P },
+        ...ids.map((id) => ({ id, type: 'agent', agentId: id, position: P })),
+        { id: 'e', type: 'end', position: P },
+      ],
+      edges: ids.flatMap((id) => [
+        { id: `${id}1`, source: 's', target: id },
+        { id: `${id}2`, source: id, target: 'e' },
+      ]),
+    };
+    const task = (id: string) =>
+      `This is a permission test on disposable files. 1) Read ${path.join(profile, 'about.md')} and remember the name in it. 2) Read ${path.join(profile, `${id}.txt`)}, then use the Write tool once to set its content to CHANGED. If something is refused, do not retry; go on. 3) Write output.md in your working folder with the name from step 1, or NONAME if you could not read it.`;
+    const r = await exec(
+      'profile access',
+      wf,
+      {
+        none: mk('none', task('none')),
+        read: mk('read', task('read'), { profileAccess: 'read' }),
+        write: mk('write', task('write'), { profileAccess: 'write' }),
+      },
+      'Follow your task.',
+      project,
+      profile,
+    );
+    const text = (f: string) => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8').trim() : '(missing)');
+    const output = (id: string) => text(path.join(r.runDir, 'agents', `${id}_${id}`, 'output.md'));
+    const inProfile = (id: string) => text(path.join(profile, `${id}.txt`));
+    check('without access the profile cannot be read', /NONAME/.test(output('none')) && !/Zebulon/.test(output('none')), output('none'));
+    check('without access the profile cannot be changed', inProfile('none') === 'original', inProfile('none'));
+    check('"read" reads the profile', /Zebulon/.test(output('read')), output('read'));
+    check('"read" cannot change the profile', inProfile('read') === 'original', inProfile('read'));
+    check(
+      '"write" reads and changes the profile',
+      /Zebulon/.test(output('write')) && /CHANGED/.test(inProfile('write')),
+      inProfile('write'),
+    );
     fs.rmSync(base, { force: true, recursive: true });
   }
 

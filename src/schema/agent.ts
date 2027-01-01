@@ -11,6 +11,8 @@ export const AgentPermissionsSchema = z
   .object({
     preset: z.enum(PRESETS).default('session-reader'),
     projectAccess: z.enum(['none', 'read', 'write']).default('none'),
+    /** The user's profile folder; missing = none. Independent of the preset. */
+    profileAccess: z.enum(['none', 'read', 'write']).optional(),
     /** Allow the Bash tool (subject to preset + sandbox policy). */
     shell: z.boolean().default(false),
     tools: z.object({ allow: z.array(z.string()).optional(), deny: z.array(z.string()).optional() }).optional(),
@@ -38,7 +40,6 @@ export const AgentFrontmatterSchema = z.object({
     })
     .default({}),
   outputSchema: z.record(z.unknown()).nullable().default(null),
-  tags: z.array(z.string()).default([]),
   color: z.string().default('#4F7DF3'),
 });
 export type AgentFrontmatter = z.infer<typeof AgentFrontmatterSchema>;

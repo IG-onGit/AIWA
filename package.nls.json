@@ -12,7 +12,7 @@
   "view.chats.name": "Chats",
   "view.chats.welcome": "No chats yet.\n[New chat](command:aiwa.newChat)\n[Open AIWA](command:aiwa.open)",
   "config.title": "AIWA",
-  "config.dataFolder.description": "Folder that holds your global `agents/` and `workflows/`, shared by all projects. Chats and runs stay in each project's `.aiwa/` folder. User setting only: a project cannot change it.",
+  "config.dataFolder.description": "Folder that holds your global `agents/`, `workflows/` and `profile/`, shared by all projects. Chats and runs stay in each project's `.aiwa/` folder. User setting only: a project cannot change it.",
   "config.claudePath.description": "Path to the claude executable (empty = auto-detect). User setting only: a project cannot change it.",
   "config.autoOpenPanel.description": "Open the full AIWA page when the sidebar is shown.",
   "config.maxConcurrency.description": "Global cap on simultaneous agent processes.",

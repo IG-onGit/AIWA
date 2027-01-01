@@ -64,7 +64,7 @@ export const fake = {
   messages: [] as string[],
   /** Answers a notification by its text; undefined = dismissed. */
   answer: (_text: string, _items: string[]): string | undefined => undefined,
-  openDialog: undefined as string | undefined,
+  openDialog: undefined as string | string[] | undefined,
   watchers: [] as { dir: string; pattern: string; disposed: boolean; fire: () => void }[],
   panels: [] as { request: (method: string, params?: unknown) => Promise<any>; events: any[] }[],
   configChanged: new EventEmitter<{ affectsConfiguration: (k: string) => boolean }>(),
@@ -136,7 +136,7 @@ export const window = {
   showInformationMessage: message,
   showWarningMessage: message,
   showErrorMessage: message,
-  showOpenDialog: async () => (fake.openDialog ? [Uri.file(fake.openDialog)] : undefined),
+  showOpenDialog: async () => (fake.openDialog ? [fake.openDialog].flat().map((f) => Uri.file(f)) : undefined),
 };
 export const commands = {
   registerCommand: (id: string, fn: (...a: any[]) => any) => {

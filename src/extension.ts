@@ -23,9 +23,10 @@ export async function activate(ctx: vscode.ExtensionContext) {
     tree.refresh();
     if (!services) return;
     const svc = services;
-    // Debounced file watching: agents, workflows, and chat metadata only (not whole runs).
+    // Debounced file watching: agents, workflows, profile, and chat metadata only (not whole runs).
     const timers = new Map<string, NodeJS.Timeout>();
-    const fire = (scope: 'agents' | 'workflows' | 'chats') => {
+    type Scope = 'agents' | 'workflows' | 'profile' | 'chats';
+    const fire = (scope: Scope) => {
       clearTimeout(timers.get(scope));
       timers.set(
         scope,
@@ -35,7 +36,7 @@ export async function activate(ctx: vscode.ExtensionContext) {
         }, 250),
       );
     };
-    const watch = (scope: 'agents' | 'workflows' | 'chats', base: vscode.WorkspaceFolder | vscode.Uri, glob: string) => {
+    const watch = (scope: Scope, base: vscode.WorkspaceFolder | vscode.Uri, glob: string) => {
       const w = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(base, glob));
       w.onDidChange(() => fire(scope));
       w.onDidCreate(() => fire(scope));
@@ -52,6 +53,7 @@ export async function activate(ctx: vscode.ExtensionContext) {
       for (const [scope, dir, glob] of [
         ['agents', svc.store.agentsDir, '*.md'],
         ['workflows', svc.store.workflowsDir, '*.json'],
+        ['profile', svc.store.profileDir, '*'],
       ] as const) {
         try {
           fs.mkdirSync(dir, { recursive: true });

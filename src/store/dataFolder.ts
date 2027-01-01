@@ -26,12 +26,12 @@ export const isDirectory = (p: string) => {
   }
 };
 
-/** Validates the chosen folder, creates it with `agents/` and `workflows/` when needed, and checks it is writable. */
+/** Validates the chosen folder, creates it with `agents/`, `workflows/` and `profile/` when needed, and checks it is writable. */
 export async function prepareDataFolder(input: string): Promise<string> {
   const dir = normalizeDataFolder(input);
   if (exists(dir) && !isDirectory(dir)) throw new Error(`Not a folder: ${dir}`);
   try {
-    for (const sub of ['agents', 'workflows']) await fs.mkdir(path.join(dir, sub), { recursive: true });
+    for (const sub of ['agents', 'workflows', 'profile']) await fs.mkdir(path.join(dir, sub), { recursive: true });
     const probe = path.join(dir, `.aiwa-write-test-${process.pid}`);
     await fs.writeFile(probe, '');
     await fs.rm(probe, { force: true });
@@ -110,7 +110,10 @@ export async function importLegacy(store: ProjectStore, legacy: LegacyFiles): Pr
 async function forgetClaudeSessions(sessionDir: string) {
   const chatFile = path.join(sessionDir, 'chat.json');
   const chat = ChatSchema.parse(JSON.parse(await readText(chatFile)));
-  await writeAtomic(chatFile, JSON.stringify({ ...chat, freeChat: { ...chat.freeChat, claudeSessionId: null } }, null, 2) + '\n');
+  await writeAtomic(
+    chatFile,
+    JSON.stringify({ ...chat, freeChat: { ...chat.freeChat, claudeSessionId: null, syncedMessageId: null } }, null, 2) + '\n',
+  );
   for (const id of chat.runs) {
     const file = path.join(sessionDir, 'runs', id, 'run.json');
     try {

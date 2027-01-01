@@ -7,6 +7,8 @@ export interface PermissionContext {
   upstreamDirs: string[];
   attachmentsDir?: string;
   projectRoot: string;
+  /** The user's profile folder. Blocked unless the agent's `profileAccess` opens it. */
+  profileDir?: string;
   /** Extra readable-but-not-writable directories (e.g. run folders for free chat). */
   extraReadDirs?: string[];
   platform: NodeJS.Platform;
@@ -29,6 +31,8 @@ export interface PermissionPlan {
 }
 
 const FILE_TOOLS = ['Read', 'Glob', 'Grep', 'Write', 'Edit'];
+/** Session helpers every agent gets, sub-agents included (`Task` was renamed `Agent`). Deny either via `tools.deny`. */
+const SESSION_TOOLS = ['Task', 'Agent', 'TodoWrite', 'Skill'];
 /** Never allowed by name: that would allow them everywhere. `Edit(<folder>/**)` rules cover all of them. */
 const EDIT_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
 
@@ -45,16 +49,19 @@ export function ruleDir(dir: string): string {
   return `//${p}`;
 }
 
-/** `Edit` rules for everything in `dir`, also under its real path when it is reached through a link. */
-function editRules(dir: string): string[] {
+/** Rules for everything in `dir`, also under its real path when it is reached through a link. */
+function rules(tool: 'Read' | 'Edit', dir: string): string[] {
   let real = dir;
   try {
     real = fs.realpathSync.native(dir);
   } catch {
     /* does not exist (yet) */
   }
-  return [...new Set([dir, real])].map((d) => `Edit(${ruleDir(d)}/**)`);
+  return [...new Set([dir, real])].map((d) => `${tool}(${ruleDir(d)}/**)`);
 }
+export const editRules = (dir: string) => rules('Edit', dir);
+/** Everything that keeps Claude from reading or changing `dir`. */
+export const blockRules = (dir: string) => [...rules('Read', dir), ...rules('Edit', dir)];
 
 const contains = (parent: string, child: string) => {
   const rel = path.relative(parent, child);
@@ -113,6 +120,10 @@ export function mapPermissions(perm: AgentFrontmatter['permissions'], ctx: Permi
   for (const d of perm.readDirs ?? []) readOnly.add(path.resolve(ctx.projectRoot, d));
   for (const d of perm.writeDirs ?? []) writable.add(path.resolve(ctx.projectRoot, d));
 
+  const profile = perm.profileAccess ?? 'none';
+  if (ctx.profileDir && profile === 'read') readOnly.add(ctx.profileDir);
+  if (ctx.profileDir && profile === 'write') writable.add(ctx.profileDir);
+
   const addDirs = [...new Set([...readOnly, ...[...writable].filter((d) => d !== ctx.agentDir)])].filter((d) => d !== ctx.agentDir);
 
   // Writing is an allow-list: in `dontAsk` mode every edit outside these folders is refused, so a read-only project
@@ -121,6 +132,11 @@ export function mapPermissions(perm: AgentFrontmatter['permissions'], ctx: Permi
   const allow = ['Edit(./**)', ...[...writable].flatMap(editRules)];
   // Deny rules protect read-only folders inside a writable one, e.g. other agents' results from a project editor.
   const deny = [...readOnly].filter((d) => ![...writable].some((w) => contains(d, w))).flatMap(editRules);
+
+  // Reading is otherwise approved everywhere, so without access the profile needs a real block. Claude Code applies
+  // `Read` deny rules to sandboxed shell commands too. (Not when the agent works inside that folder: it is the open project.)
+  if (ctx.profileDir && profile === 'none' && !contains(ctx.profileDir, ctx.agentDir))
+    deny.push(...rules('Read', ctx.profileDir), ...editRules(ctx.profileDir));
 
   const settings: Record<string, unknown> = { permissions: { allow, deny } };
   let allowedBash: string[] = [];
@@ -146,8 +162,12 @@ export function mapPermissions(perm: AgentFrontmatter['permissions'], ctx: Permi
   }
 
   const toolList = [...tools];
+  // The agent is a normal Claude Code session: all built-in tools exist (no `--tools` allow-list). Only what the
+  // permissions turn off is denied, and sub-agents inherit those deny rules, the sandbox and the folder rules.
+  // `dontAsk` refuses anything not pre-approved, so the session helpers must be approved by name.
+  const helpers = SESSION_TOOLS.filter((t) => !denied.has(t));
   const allowedTools = [
-    ...toolList.filter((t) => t !== 'Bash' && !EDIT_TOOLS.has(t)),
+    ...new Set([...toolList, ...helpers].filter((t) => t !== 'Bash' && !EDIT_TOOLS.has(t))),
     ...(eff.shell ? (allowedBash.length ? allowedBash : ['Bash']) : []),
   ];
 

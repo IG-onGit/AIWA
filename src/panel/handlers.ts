@@ -16,7 +16,8 @@ const USER_ONLY = new Set(['claudePath', 'sandbox', 'loadUserClaudeConfig']);
 
 export function createHandlers(svc: Services): Handlers {
   const cfg = () => vscode.workspace.getConfiguration('aiwa');
-  const dirty = (scope: 'agents' | 'workflows' | 'chats') => svc.emit({ type: 'evt', name: 'changed', data: { scope } });
+  const dirty = (scope: 'agents' | 'workflows' | 'profile' | 'chats') => svc.emit({ type: 'evt', name: 'changed', data: { scope } });
+  const confirmDelete = async (msg: string) => (await vscode.window.showWarningMessage(msg, { modal: true }, 'Delete')) === 'Delete';
   const trash = (file: string) => vscode.workspace.fs.delete(vscode.Uri.file(file), { useTrash: true });
   return {
     'state.get': () => svc.state(),
@@ -99,6 +100,51 @@ export function createHandlers(svc: Services): Handlers {
     'workflows.generate': (p) => svc.chats.generateWorkflow(p.description, p.current),
     'workflows.validate': (p) => svc.workflows.validate(p.workflow),
 
+    'profile.get': () => svc.profile.get(),
+    'profile.save': async (p) => {
+      await svc.profile.save(p);
+      dirty('profile');
+    },
+    'profile.photo': () => svc.profile.photo(),
+    'profile.setPhoto': async () => {
+      const file = await svc.pickPhoto();
+      if (!file) return false;
+      await svc.profile.setPhoto(file);
+      dirty('profile');
+      return true;
+    },
+    'profile.removePhoto': async () => {
+      await svc.profile.removePhoto();
+      dirty('profile');
+    },
+    'profile.addFiles': async () => {
+      const files = await svc.pickProfileFiles();
+      if (!files.length) return { added: [], skipped: [] };
+      const r = await svc.profile.addFiles(files);
+      dirty('profile');
+      return r;
+    },
+    'profile.deleteFile': async (p) => {
+      await svc.profile.uploadedFile(p.name);
+      if (!(await confirmDelete(`Delete "${p.name}" from your profile files? It is moved to the trash.`))) return;
+      await svc.profile.deleteFile(p.name);
+      dirty('profile');
+    },
+    'profile.records': (p) => svc.profile.records(p.kind),
+    'profile.saveRecord': async (p) => {
+      const r = await svc.profile.saveRecord(p.kind, p.id, p.data);
+      dirty('profile');
+      return r;
+    },
+    'profile.deleteRecord': async (p) => {
+      const title = await svc.profile.recordTitle(p.kind, p.id);
+      if (title === undefined) return dirty('profile'); // already gone: just refresh the page
+      if (!(await confirmDelete(`Delete "${title}"? This cannot be undone.`))) return;
+      await svc.profile.deleteRecord(p.kind, p.id);
+      dirty('profile');
+    },
+    'profile.browseFolder': (p) => svc.browseProjectFolder(p.current),
+
     'chats.list': () => svc.chats.list(),
     'chats.create': async () => {
       const id = await svc.chats.create();
@@ -111,9 +157,14 @@ export function createHandlers(svc: Services): Handlers {
     'chats.send': async (p) => {
       if (p.mode === 'run') {
         if (!p.workflowId) throw new Error('Select a workflow to run.');
-        await svc.chats.launchRun(p.chatId, p.workflowId, p.text);
+        await svc.chats.launchRun(p.chatId, p.workflowId, p.text, { recap: p.recap });
+      } else if (p.mode === 'agent') {
+        if (!p.agentId) throw new Error('Select an agent to run.');
+        await svc.chats.launchAgentRun(p.chatId, p.agentId, p.text, { recap: p.recap });
       } else {
-        void svc.chats.sendFree(p.chatId, p.text).catch((e) => vscode.window.showErrorMessage(`AIWA: ${(e as Error).message}`));
+        void svc.chats
+          .sendFree(p.chatId, p.text, { profile: p.profile })
+          .catch((e) => vscode.window.showErrorMessage(`AIWA: ${(e as Error).message}`));
       }
     },
     'chats.detach': (p) => svc.chats.detach(p.chatId, p.name),

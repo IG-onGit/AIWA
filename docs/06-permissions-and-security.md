@@ -27,27 +27,36 @@ Section 6.8 lists where the code falls short of these goals or leaves them unver
 
 Every preset can read: its own folder, the folders of **all upstream agents** (and its own children), and the chat's `attachments/` folder. Only the agent's own folder is writable unless the preset adds more.
 
+**Profile.** `permissions.profileAccess` (the **Read profile files** and **Edit profile files** boxes) is separate from the preset and off unless ticked:
+
+| `profileAccess`  | `<data folder>/profile`                                                                        |
+| ---------------- | ---------------------------------------------------------------------------------------------- |
+| absent or `none` | Blocked with `Read(...)` and `Edit(...)` deny rules                                            |
+| `read`           | Readable; the agent is told what the files contain                                             |
+| `write`          | Readable and editable; the agent is also told the formats, so that the page can read its edits |
+
 ## 6.3 From permissions to CLI arguments
 
 `mapPermissions(permissions, context)` returns a `PermissionPlan`:
 
-| Plan field        | Becomes                     | Content                                                                                                                                                                 |
-| ----------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tools`           | `--tools a,b,c`             | `Read Glob Grep Write Edit`, plus `WebFetch WebSearch` if web, plus `Bash` if shell, plus `tools.allow`, minus every denied tool                                        |
-| `allowedTools`    | `--allowedTools …`          | The tools except those that edit files (allowing them by name would allow them everywhere); Bash is either plain `Bash` or the `shellAllow` patterns as `Bash(pattern)` |
-| `disallowedTools` | `--disallowedTools …`       | `tools.deny`, plus `WebFetch`/`WebSearch` when web is off, plus `Bash` when shell is off                                                                                |
-| `permissionMode`  | `--permission-mode dontAsk` | Constant. Anything not explicitly allowed is refused                                                                                                                    |
-| `restricted`      | `--restricted`              | True only when shell is off **and** the CLI supports the flag                                                                                                           |
-| `addDirs`         | `--add-dir …`               | Read-only dirs plus writable dirs other than the agent's own folder                                                                                                     |
-| `settings`        | `--settings`                | `{ permissions: { allow: […], deny: […] }, sandbox? }`                                                                                                                  |
+| Plan field        | Becomes                     | Content                                                                                                                                                                                                                                                                                                           |
+| ----------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tools`           | (not passed)                | No `--tools` allow-list: an agent is a normal Claude Code session with every built-in tool, sub-agents (`Task`/`Agent`) and skills included. Shell, web and edits are limited only by the deny and edit rules below, and sub-agents inherit them. `tools.deny: [Task, Agent]` turns sub-agents off for one agent. |
+| `allowedTools`    | `--allowedTools …`          | File/web tools, the session helpers `Task Agent TodoWrite Skill` (`dontAsk` refuses what is not approved), minus tools that edit files (allowing them by name would allow them everywhere); Bash is either plain `Bash` or the `shellAllow` patterns as `Bash(pattern)`                                           |
+| `disallowedTools` | `--disallowedTools …`       | `tools.deny`, plus `WebFetch`/`WebSearch` when web is off, plus `Bash` when shell is off                                                                                                                                                                                                                          |
+| `permissionMode`  | `--permission-mode dontAsk` | Constant. Anything not explicitly allowed is refused                                                                                                                                                                                                                                                              |
+| `restricted`      | `--restricted`              | True only when shell is off **and** the CLI supports the flag                                                                                                                                                                                                                                                     |
+| `addDirs`         | `--add-dir …`               | Read-only dirs plus writable dirs other than the agent's own folder                                                                                                                                                                                                                                               |
+| `settings`        | `--settings`                | `{ permissions: { allow: […], deny: […] }, sandbox? }`                                                                                                                                                                                                                                                            |
 
 Rules worth knowing:
 
 - **Deny always wins.** An explicit `tools.allow` can never re-enable `Bash` or the web tools that the preset/`network` setting turned off.
 - **Writing is an allow-list.** An agent gets `Edit(./**)` for its own folder (its working directory) and `Edit(//<abs>/**)` for every other writable directory; these rules cover all editing tools. Everything else, including a read-only project, is refused because of `dontAsk`.
-- **Deny rules** are added only for read-only directories that contain no writable one. They protect, for example, other agents' results inside a project that a `project-editor` may write. A deny rule on the whole project would also block the agent's own folder inside it, because deny always beats allow.
+- **Reading is not an allow-list.** `Read`, `Glob` and `Grep` are approved by name, so they work on any path; the list of readable folders in the agent's prompt is an instruction. The profile is the exception: without access it has a real `Read(//<abs>/**)` deny rule. Claude Code documents that rule as best effort for `Grep` and `Glob`, and applies it to sandboxed shell commands.
+- **Deny rules** for editing are added only for read-only directories that contain no writable one. They protect, for example, other agents' results inside a project that a `project-editor` may write. A deny rule on the whole project would also block the agent's own folder inside it, because deny always beats allow.
 - **Paths.** `ruleDir()` writes `C:\proj\run` as `//c/proj/run` (the form Claude Code matches) and escapes `[`, `]`, `*` and `?`. A folder reached through a link gets a rule for its real path too. Network paths (`\\server\share`) were not tested.
-- **The shell is not covered by these rules.** Without a sandbox, an agent with shell access can change any file your user account can change, even with a read-only preset (confirmed on Windows). Keep shell off for agents that must not change files, or use WSL, macOS or Linux.
+- **The shell is not covered by these rules.** Without a sandbox, an agent with shell access can change any file your user account can change, even with a read-only preset (confirmed on Windows). Such an agent can also read the profile without having access to it. Keep shell off for agents that must not change files, or use WSL, macOS or Linux.
 - **Shell patterns.** `shellAllow` entries become `Bash(<pattern>)` allow rules; `shellDeny` entries become `Bash(<pattern>)` deny rules.
 - `readDirs` / `writeDirs` (project-relative) are resolved against the project root and added to the read-only / writable sets. The schema documents them as custom-only, but the mapper applies them for any preset.
 
@@ -71,15 +80,15 @@ When the effective permissions include shell:
 
 ## 6.5 Workspace Trust and run confirmation
 
-| Check                 | Where                              | Behaviour                                                                                                   |
-| --------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Manifest declaration  | `capabilities.untrustedWorkspaces` | `limited`: agents and workflows are editable in Restricted Mode, nothing is run                             |
-| Launching a workflow  | `ChatService.guardRun`             | Throws `Workflows cannot run in Restricted Mode.` if the workspace is not trusted                           |
-| Free chat             | `ChatService.sendFree`             | Throws in Restricted Mode                                                                                   |
-| Resuming a paused run | `ChatService.resumeRun`            | Throws in Restricted Mode                                                                                   |
-| Elevated permissions  | `guardRun` → `HostUi.confirmRun`   | A modal summarizing the agents that request shell or project access; **Run** or **Run and don't ask again** |
+| Check                 | Where                              | Behaviour                                                                                                            |
+| --------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Manifest declaration  | `capabilities.untrustedWorkspaces` | `limited`: agents and workflows are editable in Restricted Mode, nothing is run                                      |
+| Launching a workflow  | `ChatService.guardRun`             | Throws `Workflows cannot run in Restricted Mode.` if the workspace is not trusted                                    |
+| Free chat             | `ChatService.sendFree`             | Throws in Restricted Mode                                                                                            |
+| Resuming a paused run | `ChatService.resumeRun`            | Throws in Restricted Mode                                                                                            |
+| Elevated permissions  | `guardRun` → `HostUi.confirmRun`   | A modal summarizing the agents that request shell, project or profile access; **Run** or **Run and don't ask again** |
 
-The confirmation summary is `"<n> agent(s) request shell access (<ids>); <m> request project file access (<ids>)."`. "Don't ask again" stores `aiwa.trust.<summary>` in `workspaceState`, so it only applies while that exact summary text (same agent ids) recurs. Shell counts when `permissions.shell` is true and the preset is not `isolated`/`session-reader`; project access counts for `project-reader`, `project-editor`, or `projectAccess: write`.
+The confirmation summary is `"<n> agent(s) request shell access (<ids>); <m> request project file access (<ids>)."`, followed by which agents may read or edit the profile, if any. "Don't ask again" stores `aiwa.trust.<summary>` in `workspaceState`, so it only applies while that exact summary text (same agent ids) recurs. Shell counts when `permissions.shell` is true and the preset is not `isolated`/`session-reader`; project access counts for `project-reader`, `project-editor`, or `projectAccess: write`.
 
 ## 6.6 Webview boundary
 
@@ -87,7 +96,8 @@ The confirmation summary is `"<n> agent(s) request shell access (<ids>); <m> req
 - **Resource roots:** only `<extension>/dist/webview`.
 - **Validation:** every request with a schema in `paramSchemas` is parsed with zod before the handler runs; failures return `Invalid request: …`. Handlers exist only for methods in the `Api` contract; unknown methods are rejected. See [chapter 7](07-host-webview-protocol.md).
 - **Identifiers:** ids used as file names pass `assertSafeId`. Chat/run/agent/workflow ids from the webview are length-limited by zod and character-checked when turned into paths.
-- **Destructive actions** (delete chat, agent, workflow) show a modal confirmation host-side, and files go to the OS trash.
+- **Destructive actions** (delete chat, agent, workflow, profile record or file) show a modal confirmation host-side, and files go to the OS trash.
+- **Profile files**: the page sends only file names, which must be in the list of uploads; photos arrive as `data:` URLs, so the data folder is not opened to the page.
 - **Settings writes** use a strict schema and write to the _workspace_ configuration target, except the machine-scoped settings (`claudePath`, `sandbox`, `loadUserClaudeConfig`), which go to the _user_ target.
 
 ## 6.7 Process and data handling
@@ -95,7 +105,9 @@ The confirmation summary is `"<n> agent(s) request shell access (<ids>); <m> req
 - Processes are started with `spawn(file, argsArray)`. The only shell involved is `cmd.exe` for Windows `.cmd` shims, with every argument escaped by `quoteForCmd`.
 - The child inherits the extension host's environment; AIWA adds no credentials and removes none.
 - No telemetry and no network calls from AIWA itself. Prompts, outputs and logs live under `.aiwa/sessions/` in the project; the extension offers once per workspace to add `.aiwa/` to `.gitignore` (only if `.git` exists and the file lacks the entry).
-- **Agents and workflows come from the user's data folder, never from the opened project.** `aiwa.dataFolder` has `scope: machine`, so VS Code ignores a value in a project's `.vscode/settings.json` and a downloaded repository cannot supply its own agents. Agents do not get access to the data folder; they work on the open project only.
+- **Agents and workflows come from the user's data folder, never from the opened project.** `aiwa.dataFolder` has `scope: machine`, so VS Code ignores a value in a project's `.vscode/settings.json` and a downloaded repository cannot supply its own agents. Agents work on the open project only; the one part of the data folder they can be given is `profile/`, by ticking a box for that agent.
+- **Profile data stays on the machine until you share it.** AIWA puts it in a prompt or opens the folder only for agents with profile access and for chat messages sent with **Use my profile** ticked. Then Claude reads the files it needs, and an agent that also has web access could pass on what it read. The agent generator never ticks the profile boxes.
+- **Use my profile** in the chat is read-only: the folder is added with `--add-dir`, and an `Edit(...)` rule in `--disallowedTools` keeps **Accept edits** from covering it. Without the tick, the chat is not told about the folder, and `Read(...)` and `Edit(...)` deny rules close it, as for an agent without profile access. What Claude read in an earlier message stays in that chat. A shell command that Claude runs after you approve it can still reach the folder.
 - Raw CLI streams are stored in `logs/<nodeId>.jsonl` and can contain whatever the agent read or printed.
 - Deleting a chat moves the entire `.aiwa/sessions/<chat>/` folder to the trash and is refused while any of its runs is active.
 

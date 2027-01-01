@@ -65,7 +65,6 @@ describe('repos', () => {
       permissions: { preset: 'session-reader' as const, projectAccess: 'none' as const, shell: false, network: 'allowed' as const },
       limits: {},
       outputSchema: null,
-      tags: [],
       color: '#fff',
     };
     expect((await agents.save(null, fm, AGENT_BODY_TEMPLATE)).id).toBe('same');

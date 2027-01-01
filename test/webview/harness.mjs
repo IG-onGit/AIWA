@@ -101,10 +101,52 @@ function buildMock(fx) {
       },
       'agents.list': agents,
       'workflows.list': wfList,
+      'profile.get': {
+        name: 'Nino Example',
+        role: 'Product engineer',
+        about: 'I build tools for small teams.\n\n## Now\n\n- Agents\n- Workflows',
+        links: [
+          { network: 'GitHub', url: 'https://github.com/example' },
+          { network: 'LinkedIn', url: 'https://www.linkedin.com/in/example' },
+        ],
+        files: [
+          { name: 'cv.pdf', size: 184320 },
+          { name: 'cv (2).pdf', size: 2411724 },
+        ],
+        photo: null,
+      },
+      'profile.photo': null,
       'chats.list': [{ id: 'c1', title: 'Blog post about solar', createdAt: fx.now, updatedAt: Date.now(), status: 'waiting' }],
     },
   };
 }
+
+const rec = (id, data) => ({ id, createdAt: '2026-01-01T00:00:00.000Z', description: '', ...data });
+const PROFILE_RECORDS = {
+  entities: [
+    rec('e1', { name: 'Example LLC', type: 'LLC', country: 'Georgia', creationDate: '2024-03-05', description: 'Holds the products.' }),
+    rec('e2', { name: 'Nino Example IE', type: 'IE', country: 'Georgia', creationDate: '2019-11-20' }),
+  ],
+  jobs: [
+    rec('j1', { role: 'Product engineer', company: 'Example LLC', startDate: '2022-01-10', endDate: '', description: 'Tools.' }),
+    rec('j2', { role: 'Developer', company: 'Old Company', startDate: '2018-05-01', endDate: '2021-12-31' }),
+  ],
+  projects: ['Deployed', 'Building', 'Suspended', 'Announced'].map((status, i) =>
+    rec(`p${i}`, {
+      name: `Project ${i + 1}`,
+      status,
+      type: i ? 'OpenSource' : 'Job',
+      code: 'Manual + AI',
+      company: i ? '' : 'Example LLC',
+      folder: i ? '' : '/home/me/projects/one',
+      description: i ? '' : 'First line\nSecond line',
+    }),
+  ),
+  subscriptions: [
+    rec('s1', { provider: 'Cloud', product: 'Hosting', price: 12, currency: 'USD', amount: 3, period: 'Monthly', startDate: '2024-03-05' }),
+    rec('s2', { provider: 'Mail', product: 'Plus', price: 49.9, currency: 'EUR', amount: 1, period: 'Yearly', startDate: '2023-07-01' }),
+  ],
+};
 
 export async function startHarness(theme = 'dark') {
   const fx = await loadFixtures();
@@ -117,12 +159,17 @@ window.acquireVsCodeApi=()=>({getState:()=>window.__ST,setState:s=>{window.__ST=
 <script>window.__FX=${JSON.stringify({ EXAMPLES: fx.EXAMPLES, blog: fx.blog, review: fx.review, now: fx.now })};</script>
 <script>${bootstrap}
 (function(){const fx=window.__FX;const used={};
+window.__CHANGED=scope=>setTimeout(()=>window.postMessage({type:'evt',name:'changed',data:{scope}},'*'),1);window.__REC=${JSON.stringify(PROFILE_RECORDS)};
 const agents=window.__MOCK.R['agents.list'];const info=Object.fromEntries(agents.map(a=>[a.id,{name:a.name,model:a.model,effort:a.effort,color:a.color}]));
 const details={};for(const ex of fx.EXAMPLES)for(const [id,a] of Object.entries(ex.agents))details[id]={id,mtime:1,frontmatter:a.fm,body:a.body,warnings:[],usedBy:(agents.find(x=>x.id===id)||{}).usedBy||[]};
 const chat=(run,title,task)=>({chat:{schemaVersion:1,id:'c1',title,createdAt:fx.now,freeChat:{claudeSessionId:null,model:'sonnet',effort:'medium'},runs:[run.state.id]},messages:[{id:'m1',ts:fx.now,type:'run_started',runId:run.state.id,workflowId:run.state.workflowId,task},...(run.state.status==='succeeded'?run.state.workflow.nodes.filter(n=>n.type==='end').map((n,i)=>({id:'o'+i,ts:fx.now,type:'run_output',runId:run.state.id,nodeId:n.id,workflowId:run.state.workflowId,text:run.outputs[run.state.id+':'+n.id]||''})).filter(m=>m.text):[])],runs:[run.state],attachments:[],pending:[],freeRunning:false});
 window.__FN={'agents.get':p=>details[p.id],'workflows.get':p=>({workflow:fx.EXAMPLES.find(e=>e.workflow.id===p.id).workflow,mtime:1,agents:info}),
 'chats.get':p=>p.id==='c2'?chat(fx.review,'Review auth module','${'Review the authentication module in src/auth for problems.'}'):chat(fx.blog,'Blog post about solar','${'Write a blog post about how small teams can adopt solar power.'}'),
-'runs.readOutput':p=>(fx.blog.outputs[p.runId+':'+p.nodeId]||fx.review.outputs[p.runId+':'+p.nodeId]||'')};})();
+'profile.save':p=>{Object.assign(window.__MOCK.R['profile.get'],p);window.__CHANGED('profile');},
+'profile.records':p=>({records:window.__REC[p.kind],invalid:0}),
+'profile.saveRecord':p=>{const l=window.__REC[p.kind];const i=l.findIndex(r=>r.id===p.id);const id=p.id||'new'+l.length;if(i<0)l.unshift({id,createdAt:fx.now,...p.data});else l[i]={...l[i],...p.data};window.__CHANGED('profile');return {id};},
+'profile.deleteRecord':p=>{window.__REC[p.kind]=window.__REC[p.kind].filter(r=>r.id!==p.id);window.__CHANGED('profile');},
+'profile.browseFolder':()=>'/home/me/picked','runs.readOutput':p=>(fx.blog.outputs[p.runId+':'+p.nodeId]||fx.review.outputs[p.runId+':'+p.nodeId]||'')};})();
 </script><script type="module" src="/index.js"></script></body></html>`;
   const server = http
     .createServer((req, res) => {

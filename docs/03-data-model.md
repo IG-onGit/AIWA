@@ -2,7 +2,7 @@
 
 State lives in two places, both plain files:
 
-- **Data folder** (global): agents and workflows, shared by every project. The user picks it once on the setup screen; the path is the user-level setting `aiwa.dataFolder`.
+- **Data folder** (global): agents, workflows and the user's profile, shared by every project. The user picks it once on the setup screen; the path is the user-level setting `aiwa.dataFolder`.
 - **Open project**: `.aiwa/sessions/` holds the chats and runs of that project only.
 
 VS Code's own storage holds only workspace-state flags ([§9.5](09-configuration-and-commands.md#95-persistent-flags-and-logs)).
@@ -13,14 +13,16 @@ VS Code's own storage holds only workspace-state flags ([§9.5](09-configuration
 <data folder>/                          global, chosen by the user
 ├─ agents/
 │  └─ <agentId>.md                      one file per agent
-└─ workflows/
-   └─ <workflowId>.json                 one file per workflow
+├─ workflows/
+│  └─ <workflowId>.json                 one file per workflow
+└─ profile/                             the Profile page (see §3.8)
 
 <project>/                              the folder open in VS Code
 └─ .aiwa/                               offered for .gitignore
    └─ sessions/                         chats and runs of this project
       └─ <chatId>/                        e.g. 2026-12-27_1307_a1b2c3
          ├─ chat.json                     title, free-chat settings, run ids
+         ├─ recap.json                    cached chat recap (created on first use)
          ├─ messages.jsonl                append-only chat log (one JSON object per line)
          ├─ attachments/                  files attached to the chat
          ├─ free/                         working folder of the free chat
@@ -40,17 +42,17 @@ VS Code's own storage holds only workspace-state flags ([§9.5](09-configuration
                └─ final/<stopperId>/output.md  result published by a Stopper
 ```
 
-`agents/` and `workflows/` are created when the data folder is submitted, and so is `.aiwa/sessions/` in the project that is open at that moment. In other projects `.aiwa/` appears with the first chat, so merely opening a folder leaves no trace. The submitted path must be absolute (quotes and `~` are accepted) and writable; it is created if it does not exist ([dataFolder.ts](../src/store/dataFolder.ts)).
+`agents/`, `workflows/` and `profile/` are created when the data folder is submitted (missing ones also when AIWA starts), and so is `.aiwa/sessions/` in the project that is open at that moment. In other projects `.aiwa/` appears with the first chat, so merely opening a folder leaves no trace. The submitted path must be absolute (quotes and `~` are accepted) and writable; it is created if it does not exist ([dataFolder.ts](../src/store/dataFolder.ts)).
 
 Identifiers:
 
-| Id          | Format                                                                 | Source                  |
-| ----------- | ---------------------------------------------------------------------- | ----------------------- |
-| agent id    | file name without `.md`; `slugify(name)`, numbered on clash (`name-2`) | `AgentRepo.save`        |
-| workflow id | file name without `.json`; new ones are `untitled-N`                   | `WorkflowRepo.create`   |
-| chat id     | `YYYY-MM-DD_HHmm_<6 hex>`                                              | `ChatService.create`    |
-| run id      | `run-NNNN_<workflowId>` (NNNN = number of existing run folders + 1)    | `ChatService.nextRunId` |
-| node id     | free string; the editor generates `n1`, `n2`, …                        | workflow JSON           |
+| Id          | Format                                                                                                                                   | Source                  |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| agent id    | file name without `.md`; `slugify(name)`, numbered on clash (`name-2`)                                                                   | `AgentRepo.save`        |
+| workflow id | file name without `.json`; new ones are `untitled-N`                                                                                     | `WorkflowRepo.create`   |
+| chat id     | `YYYY-MM-DD_HHmm_<6 hex>`                                                                                                                | `ChatService.create`    |
+| run id      | `run-NNNN_<workflowId>` (NNNN = number of existing run folders + 1; a single agent run uses `single-agent-<agentId>` as the workflow id) | `ChatService.nextRunId` |
+| node id     | free string; the editor generates `n1`, `n2`, …                                                                                          | workflow JSON           |
 
 Path helpers in [ProjectStore.ts](../src/store/ProjectStore.ts) enforce `assertSafeId` (`^[A-Za-z0-9][A-Za-z0-9._-]*$`) for agent, workflow, chat and run ids before they become path segments. Node ids are constrained by the workflow schema to the same pattern (`NODE_ID_RE`), because they also become path segments.
 
@@ -72,7 +74,6 @@ permissions:
   network: allowed
 limits: {}
 outputSchema: null
-tags: []
 color: '#DD6B20'
 ---
 
@@ -91,25 +92,25 @@ color: '#DD6B20'
 
 ### Front matter ([agent.ts](../src/schema/agent.ts))
 
-| Field                              | Type / values                                                          | Default          | Notes                                                                                                          |
-| ---------------------------------- | ---------------------------------------------------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------- |
-| `schemaVersion`                    | literal `1`                                                            | `1`              |                                                                                                                |
-| `name`                             | string, min 1                                                          | required         | Display name; its slug is the file id                                                                          |
-| `description`                      | string                                                                 | `''`             | Shown to a manager when it chooses what to delegate                                                            |
-| `model`                            | string, min 1                                                          | required         | Alias (`opus`, `sonnet`, `haiku`, `fable`) or a full id                                                        |
-| `effort`                           | `low` `medium` `high` `xhigh` `max`                                    | required         | Adjusted to the nearest level the model supports at run time                                                   |
-| `permissions.preset`               | `isolated` `session-reader` `project-reader` `project-editor` `custom` | `session-reader` | See [chapter 6](06-permissions-and-security.md)                                                                |
-| `permissions.projectAccess`        | `none` `read` `write`                                                  | `none`           | Only used by `custom`                                                                                          |
-| `permissions.shell`                | boolean                                                                | `false`          | Ignored by `isolated` and `session-reader`                                                                     |
-| `permissions.network`              | `allowed` `denied`                                                     | `allowed`        | `allowed` enables `WebFetch` and `WebSearch`                                                                   |
-| `permissions.tools.allow/deny`     | string arrays                                                          | -                | Extra tools; deny always wins                                                                                  |
-| `permissions.readDirs/writeDirs`   | string arrays (project-relative)                                       | -                | Documented as custom-only; the mapper applies them for any preset                                              |
-| `permissions.shellAllow/shellDeny` | Bash patterns, e.g. `npm test:*`                                       | -                |                                                                                                                |
-| `limits.maxTurns`                  | positive int                                                           | unset            | Passed as `--max-turns` **only if the CLI documents it** (not the case for CLI 2.1.332)                        |
-| `limits.timeoutMinutes`            | positive number                                                        | unset            | Overrides `aiwa.agentTimeoutMinutes` for this agent                                                            |
-| `outputSchema`                     | JSON Schema object or `null`                                           | `null`           | Passed as `--json-schema` for plain agent nodes. Editable in the file only; the editor UI always writes `null` |
-| `tags`                             | string[]                                                               | `[]`             | Free-form                                                                                                      |
-| `color`                            | string                                                                 | `#4F7DF3`        | Used by the canvas, run card and covers                                                                        |
+| Field                              | Type / values                                                          | Default          | Notes                                                                                                           |
+| ---------------------------------- | ---------------------------------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------- |
+| `schemaVersion`                    | literal `1`                                                            | `1`              |                                                                                                                 |
+| `name`                             | string, min 1                                                          | required         | Display name; its slug is the file id                                                                           |
+| `description`                      | string                                                                 | `''`             | Shown to a manager when it chooses what to delegate                                                             |
+| `model`                            | string, min 1                                                          | required         | Alias (`opus`, `sonnet`, `haiku`, `fable`) or a full id                                                         |
+| `effort`                           | `low` `medium` `high` `xhigh` `max`                                    | required         | Adjusted to the nearest level the model supports at run time                                                    |
+| `permissions.preset`               | `isolated` `session-reader` `project-reader` `project-editor` `custom` | `session-reader` | See [chapter 6](06-permissions-and-security.md)                                                                 |
+| `permissions.projectAccess`        | `none` `read` `write`                                                  | `none`           | Only used by `custom`                                                                                           |
+| `permissions.profileAccess`        | `none` `read` `write`                                                  | (absent)         | Access to the user's profile folder with any preset. Absent = `none`, and files without it are saved without it |
+| `permissions.shell`                | boolean                                                                | `false`          | Ignored by `isolated` and `session-reader`                                                                      |
+| `permissions.network`              | `allowed` `denied`                                                     | `allowed`        | `allowed` enables `WebFetch` and `WebSearch`                                                                    |
+| `permissions.tools.allow/deny`     | string arrays                                                          | -                | Extra tools; deny always wins                                                                                   |
+| `permissions.readDirs/writeDirs`   | string arrays (project-relative)                                       | -                | Documented as custom-only; the mapper applies them for any preset                                               |
+| `permissions.shellAllow/shellDeny` | Bash patterns, e.g. `npm test:*`                                       | -                |                                                                                                                 |
+| `limits.maxTurns`                  | positive int                                                           | unset            | Passed as `--max-turns` **only if the CLI documents it** (not the case for CLI 2.1.332)                         |
+| `limits.timeoutMinutes`            | positive number                                                        | unset            | Overrides `aiwa.agentTimeoutMinutes` for this agent                                                             |
+| `outputSchema`                     | JSON Schema object or `null`                                           | `null`           | Passed as `--json-schema` for plain agent nodes. Editable in the file only; the editor UI always writes `null`  |
+| `color`                            | string                                                                 | `#4F7DF3`        | Used by the canvas, run card and covers                                                                         |
 
 ### Body
 
@@ -207,6 +208,8 @@ Errors block running (the engine refuses to start; the UI disables **Run** and s
 }
 ```
 
+`freeChat.syncedMessageId` is the last message the free chat's Claude session has been told about; runs after it are added to the next free-chat prompt as a short note (`ChatService.sendFree`, [recap.ts](../src/chat/recap.ts)). `recap.json` (next to `chat.json`) caches the chat recap: `{ upTo, text, model, effort }`, where `upTo` is the last message id it covers, so the next recap only summarises what is new. A run started with "Pass chat recap" stores the text it was given in `run.json` (`recap`).
+
 The title starts as `New chat` and is replaced by the first six words of the first task or message (max 60 characters). `freeChat.claudeSessionId` is set after the first successful free-chat reply so the next message `--resume`s the same Claude session.
 
 `messages.jsonl` holds one `ChatMessage` per line: `{ id, ts, type, …payload }`. Only the last 1000 lines are loaded by `ChatService.get`; unparsable lines are skipped.
@@ -269,3 +272,25 @@ Earlier versions kept `agents/`, `workflows/` and `sessions/` directly in the pr
 - Agents and workflows go to the data folder, chats to `.aiwa/sessions/`. Nothing is overwritten (existing names are skipped and listed) and the originals stay where they are.
 - `claudeSessionId` is cleared in the copied chats and runs, because Claude Code finds sessions by working folder and the copies have a new one. Free chats and resumed nodes therefore start a fresh Claude session.
 - **Copy** and **Don't copy** both settle the question; closing the notification asks again next time.
+
+## 3.8 Profile
+
+`<data folder>/profile/` holds what the Profile page shows. Everything is plain, unencrypted files. Schemas: [profile.ts](../src/schema/profile.ts); file handling: [ProfileRepo.ts](../src/store/ProfileRepo.ts).
+
+| File                                  | Content                                                                                                                                                                              |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `about.md`                            | `# Name`, then `**Role**`, then the About text. Every part is optional                                                                                                               |
+| `networks.json`                       | `[{ network, url }]`, at most 30; the URL starts with `http://` or `https://`                                                                                                        |
+| `avatar.jpg`, `.png`, `.webp`, `.gif` | The photo, up to 5 MB, named after its real type (first bytes), whatever the chosen file was called                                                                                  |
+| `entities.json`                       | `name`, `type` (LLC, IE, Corporation, Partnership, Other), `country`, `creationDate`, `description`                                                                                  |
+| `jobs.json`                           | `role`, `company`, `startDate`, `endDate` (empty = present), `description`                                                                                                           |
+| `projects.json`                       | `name`, `status` (Deployed, Suspended, Building, Announced), `type` (Job, Private, OpenSource), `code` (Manual, AI, Manual + AI), `company` (type Job only), `description`, `folder` |
+| `subscriptions.json`                  | `provider`, `product`, `price`, `currency` (GEL, USD, EUR), `amount`, `period` (Daily, Weekly, Monthly, Quarterly, Yearly), `startDate`, `description`                               |
+| anything else                         | Uploaded files, up to 25 MB each                                                                                                                                                     |
+
+- The four lists are arrays of records; each also has an `id` (UUID) and `createdAt` (ISO time). Dates are `YYYY-MM-DD`.
+- Entities are listed by creation date and jobs by start date, projects and subscriptions by `createdAt`, always newest first.
+- Old project records are converted when read: status `Online` becomes `Deployed`, and upper/lower case does not matter. The file changes only when that record is saved.
+- **Nothing is lost by accident.** A JSON file that cannot be parsed is reported and never overwritten. A single item that is invalid is counted on the page and stays in the file. Fields AIWA does not know survive an edit. Every change reads the file again first and replaces one record (or one field of the User view), and changes in one window run one after the other.
+- **Uploads** keep their names. Only characters that are unsafe on some system become `_`. A clash, also one that differs only in case, gets a number: `cv (2).pdf`. The names of the files above are reserved, so an uploaded `jobs.json` becomes `jobs (2).json`.
+- Deleted uploads and photos go to the trash. Deleted records do not: they are removed from their file.

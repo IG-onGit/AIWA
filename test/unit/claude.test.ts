@@ -171,6 +171,58 @@ describe('permission mapper', () => {
         expect((p.settings.permissions as any).deny).not.toContain('Edit(//proj/**)');
       }
   });
+  it('approves sub-agents and session helpers for every agent, and tools.deny switches them off', () => {
+    const p = mapPermissions(fm({}).permissions, ctx);
+    expect(p.allowedTools).toEqual(expect.arrayContaining(['Task', 'Agent', 'TodoWrite', 'Skill']));
+    // sub-agents inherit these: shell and web stay denied when the permissions turn them off
+    const off = mapPermissions(fm({ network: 'denied' }).permissions, ctx);
+    expect(off.disallowedTools).toEqual(expect.arrayContaining(['Bash', 'WebFetch', 'WebSearch']));
+    const no = mapPermissions(fm({ tools: { deny: ['Task', 'Agent'] } }).permissions, ctx);
+    expect(no.allowedTools).not.toContain('Task');
+    expect(no.allowedTools).not.toContain('Agent');
+  });
+  describe('profile folder', () => {
+    const profileDir = '/data/profile';
+    const plan = (permissions: object, extra = {}) => mapPermissions(fm(permissions).permissions, { ...ctx, profileDir, ...extra });
+    const deny = (p: ReturnType<typeof plan>) => (p.settings.permissions as any).deny as string[];
+    const allow = (p: ReturnType<typeof plan>) => (p.settings.permissions as any).allow as string[];
+    const blocked = ['Read(//data/profile/**)', 'Edit(//data/profile/**)'];
+
+    it('is blocked for every preset without profile access, and nothing else changes', () => {
+      for (const preset of ['isolated', 'session-reader', 'project-reader', 'project-editor', 'custom'])
+        for (const extra of [{}, { shell: true }, { profileAccess: 'none' }]) {
+          const p = plan({ preset, ...extra });
+          const before = mapPermissions(fm({ preset, ...extra }).permissions, ctx);
+          expect(deny(p)).toEqual([...deny(before), ...blocked]);
+          expect({ ...p, settings: { ...p.settings, permissions: null } }).toEqual({
+            ...before,
+            settings: { ...before.settings, permissions: null },
+          });
+          expect(allow(p)).toEqual(allow(before));
+        }
+    });
+    it('read: readable but not writable, also inside a project the agent may edit', () => {
+      const p = plan({ profileAccess: 'read' });
+      expect(p.addDirs).toContain(profileDir);
+      expect(deny(p)).not.toContain(blocked[0]);
+      expect(allow(p)).not.toContain(blocked[1]);
+      expect(deny(plan({ preset: 'project-editor', profileAccess: 'read' }, { profileDir: '/proj/data/profile' }))).toContain(
+        'Edit(//proj/data/profile/**)',
+      );
+    });
+    it('write: editable, also for the sandboxed shell', () => {
+      const p = plan({ preset: 'project-reader', shell: true, profileAccess: 'write' });
+      expect(p.addDirs).toContain(profileDir);
+      expect(allow(p)).toContain(blocked[1]);
+      for (const b of blocked) expect(deny(p)).not.toContain(b);
+      expect((p.settings.sandbox as any).filesystem.allowWrite).toContain(profileDir);
+      expect((p.settings.permissions as any).allow).not.toContain('Edit(//proj/**)');
+    });
+    it('does not lock an agent out of its own folder when the profile folder is the open project', () => {
+      const p = plan({}, { agentDir: '/data/profile/.aiwa/me', projectRoot: profileDir });
+      for (const b of blocked) expect(deny(p)).not.toContain(b);
+    });
+  });
   it('refuses whatever is not explicitly allowed', () => {
     expect(mapPermissions(fm({}).permissions, ctx).permissionMode).toBe('dontAsk');
   });
@@ -227,6 +279,8 @@ describe('buildArgs', () => {
     expect(args).toContain('--restricted');
     expect(args).toContain('--strict-mcp-config');
     expect(args).not.toContain('--dangerously-skip-permissions');
+    expect(args).not.toContain('--tools'); // full Claude Code toolset; restrictions are deny rules
+    expect(args).toContain('--disallowedTools');
     expect(JSON.parse(at('--json-schema'))).toEqual({ type: 'object' });
   });
   it('uses --resume, skips unsupported flags and loads user config when asked', () => {

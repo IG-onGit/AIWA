@@ -34,6 +34,8 @@ export interface ChatInvocation {
   sessionId: string;
   resume: boolean;
   addDirs: string[];
+  /** Rules for what this turn may not do, e.g. `Edit(//abs/folder/**)`. */
+  deny?: string[];
 }
 
 /** A `can_use_tool` request from the CLI (this includes AskUserQuestion and ExitPlanMode). */

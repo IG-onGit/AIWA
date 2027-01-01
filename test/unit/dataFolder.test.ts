@@ -39,6 +39,7 @@ describe('data folder', () => {
     const s = new ProjectStore('/p', '/d');
     expect(s.agentsDir).toBe(path.join('/d', 'agents'));
     expect(s.workflowsDir).toBe(path.join('/d', 'workflows'));
+    expect(s.profileDir).toBe(path.join('/d', 'profile'));
     expect(s.sessionsDir).toBe(path.join('/p', '.aiwa', 'sessions'));
   });
   it('still knows the sessions folder, but refuses the others, before a data folder is chosen', () => {
@@ -46,6 +47,7 @@ describe('data folder', () => {
     expect(s.sessionsDir).toBe(path.join('/p', '.aiwa', 'sessions'));
     expect(() => s.agentsDir).toThrow(/data folder/);
     expect(() => s.workflowsDir).toThrow(/data folder/);
+    expect(() => s.profileDir).toThrow(/data folder/);
   });
   it('accepts pasted paths and rejects empty and relative ones', () => {
     const abs = path.join(os.tmpdir(), 'my data');
@@ -55,11 +57,11 @@ describe('data folder', () => {
     expect(() => normalizeDataFolder('  ')).toThrow(/Choose/);
     for (const p of ['aiwa', './aiwa', '../aiwa', '~other/aiwa']) expect(() => normalizeDataFolder(p)).toThrow(/full path/);
   });
-  it('creates the folder with agents/ and workflows/, leaves no probe file, and can be repeated', async () => {
+  it('creates the folder with agents/, workflows/ and profile/, leaves no probe file, and can be repeated', async () => {
     const dir = path.join(tmp(), 'new', 'data');
     expect(await prepareDataFolder(dir)).toBe(dir);
     expect(await prepareDataFolder(dir)).toBe(dir);
-    expect(fs.readdirSync(dir).sort()).toEqual(['agents', 'workflows']);
+    expect(fs.readdirSync(dir).sort()).toEqual(['agents', 'profile', 'workflows']);
   });
   it('rejects a file and an impossible location', async () => {
     const file = path.join(tmp(), 'file.txt');
@@ -96,6 +98,7 @@ describe('import from the old layout', () => {
       effort: 'high',
       permissionMode: 'manual',
       projectCwd: false,
+      syncedMessageId: null,
     });
     expect(JSON.parse(fs.readFileSync(path.join(dir, 'runs', 'r1', 'run.json'), 'utf8')).nodes.n1).toEqual({ status: 'done' });
     expect(fs.readFileSync(path.join(dir, 'runs', 'r1', 'n1', 'output.md'), 'utf8')).toBe('result');

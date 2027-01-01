@@ -40,6 +40,82 @@ export function CopyButton({ text, label = 'Copy message' }: { text: string; lab
   );
 }
 
+/** Markdown → plain text for the speech engine: no code blocks, link targets, markers or table pipes read aloud. */
+export function speechText(md: string): string {
+  return md
+    .replace(/```[\s\S]*?```/g, ' code block. ')
+    .replace(/`([^`]*)`/g, '$1')
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+[.)])\s+/gm, '')
+    .replace(/^\s*\|?[-:| ]{3,}\|?\s*$/gm, '')
+    .replace(/[*_~|]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Read-aloud button for a chat message, placed just left of the copy button. Click to read, click again to stop;
+ * only one message is read at a time. Hidden when the webview has no speech engine.
+ */
+export function SpeakButton({ text }: { text: string }) {
+  const [speaking, setSpeaking] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const utter = useRef<SpeechSynthesisUtterance | null>(null);
+  const supported = typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+  useEffect(
+    () => () => {
+      // leaving the page (or deleting the message) while it is being read must not leave it talking
+      if (utter.current) window.speechSynthesis.cancel();
+    },
+    [],
+  );
+  const toggle = () => {
+    if (!supported) return;
+    const synth = window.speechSynthesis;
+    if (speaking) {
+      synth.cancel();
+      return;
+    }
+    synth.cancel(); // stops another message that is being read
+    setFailed(false);
+    const u = new SpeechSynthesisUtterance(speechText(text));
+    u.onend = () => {
+      if (utter.current === u) utter.current = null;
+      setSpeaking(false);
+    };
+    u.onerror = (e) => {
+      if (utter.current === u) utter.current = null;
+      setSpeaking(false);
+      // 'canceled' / 'interrupted' are our own stop; anything else means the engine could not speak
+      if (e.error !== 'canceled' && e.error !== 'interrupted') setFailed(true);
+    };
+    utter.current = u;
+    setSpeaking(true);
+    synth.speak(u);
+  };
+  const label = !supported
+    ? 'Reading aloud is not available in this VS Code version'
+    : failed
+      ? 'The speech engine could not read this message'
+      : speaking
+        ? 'Stop reading'
+        : 'Read message aloud';
+  return (
+    <button
+      type="button"
+      className="copy-msg speak-msg"
+      aria-label={label}
+      title={label}
+      aria-pressed={speaking}
+      disabled={!supported}
+      onClick={toggle}
+    >
+      <Icon name={speaking ? 'debug-stop' : 'unmute'} />
+    </button>
+  );
+}
+
 export function Toast({ msg }: { msg: { text: string; error?: boolean } | null }) {
   return msg ? (
     <div className={`toast ${msg.error ? 'error' : ''}`} role="status">

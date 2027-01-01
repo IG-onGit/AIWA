@@ -14,6 +14,8 @@ export const ChatSchema = z.object({
       permissionMode: z.enum(['manual', 'acceptEdits', 'plan', 'auto']).default('manual'),
       /** The Claude session was started in the project folder (older ones ran in the chat's own folder and cannot be resumed there). */
       projectCwd: z.boolean().default(false),
+      /** The last chat message Claude's free-chat session has been told about; runs after it are added to its next prompt. */
+      syncedMessageId: z.string().nullable().default(null),
     })
     .default({}),
   runs: z.array(z.string()).default([]),

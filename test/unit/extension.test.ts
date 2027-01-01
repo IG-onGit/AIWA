@@ -112,11 +112,12 @@ describe('extension host', () => {
     const res = await page.request('data.set', { path: data });
     expect(res).toMatchObject({ ok: true, result: { folder: project, dataFolder: data, dataFolderReady: true } });
     expect(fake.settings['aiwa.dataFolder']).toBe(data);
-    expect(fs.readdirSync(data).sort()).toEqual(['agents', 'workflows']);
+    expect(fs.readdirSync(data).sort()).toEqual(['agents', 'profile', 'workflows']);
     expect(fs.readdirSync(project)).toEqual(['.aiwa']);
-    expect(scopes()).toEqual(expect.arrayContaining(['settings', 'agents', 'workflows']));
+    expect(scopes()).toEqual(expect.arrayContaining(['settings', 'agents', 'workflows', 'profile']));
     expect(live()).toEqual(expect.arrayContaining([path.join(data, 'agents', '*.md'), path.join(data, 'workflows', '*.json')]));
-    expect(live()).toHaveLength(3);
+    expect(live()).toContain(path.join(data, 'profile', '*'));
+    expect(live()).toHaveLength(4);
 
     await command('aiwa.createSample');
     expect(fs.readdirSync(path.join(data, 'agents'))).toHaveLength(4);
@@ -167,10 +168,52 @@ describe('extension host', () => {
     await command('aiwa.open');
     await fake.panels[0].request('data.set', { path: b });
     expect(live().filter((w) => w.startsWith(a))).toEqual([]);
-    expect(live().filter((w) => w.startsWith(b))).toHaveLength(2);
+    expect(live().filter((w) => w.startsWith(b))).toHaveLength(3);
     fake.panels[0].events.length = 0;
     fake.watchers.find((w) => !w.disposed && w.dir === path.join(b, 'agents'))!.fire();
     await settled(() => expect(scopes()).toContain('agents'));
+  });
+
+  it('profile requests: saves, pickers, confirmation and errors', async () => {
+    const data = tmp();
+    await start(tmp(), { 'aiwa.dataFolder': data });
+    await command('aiwa.open');
+    const page = fake.panels[0];
+    const at = (f: string) => path.join(data, 'profile', f);
+
+    expect(await page.request('profile.save', { name: 'Nino', links: [{ network: 'X', url: 'https://x.com/n' }] })).toMatchObject({
+      ok: true,
+    });
+    expect(scopes()).toContain('profile');
+    expect(await page.request('profile.save', { name: 'Nino', admin: true })).toMatchObject({ ok: false });
+    expect(await page.request('profile.save', { links: [{ network: 'X', url: 'x.com' }] })).toMatchObject({ ok: false });
+    expect((await page.request('profile.get')).result).toMatchObject({ name: 'Nino', links: [{ network: 'X' }] });
+
+    expect((await page.request('profile.setPhoto')).result).toBe(false); // cancelled
+    expect((await page.request('profile.addFiles')).result).toEqual({ added: [], skipped: [] });
+    const [a, b] = [path.join(tmp(), 'a.txt'), path.join(tmp(), 'b.txt')];
+    for (const f of [a, b]) fs.writeFileSync(f, 'x');
+    fake.openDialog = [a, b];
+    expect((await page.request('profile.addFiles')).result.added).toEqual(['a.txt', 'b.txt']);
+    await page.request('profile.deleteFile', { name: 'a.txt' }); // question dismissed
+    expect(fs.existsSync(at('a.txt'))).toBe(true);
+    fake.answer = (_t, items) => items[0];
+    await page.request('profile.deleteFile', { name: 'a.txt' });
+    expect(fs.existsSync(at('a.txt'))).toBe(false);
+    expect((await page.request('profile.deleteFile', { name: '../agents' })).ok).toBe(false);
+
+    const entity = { name: 'Acme', type: 'LLC', country: 'Georgia', creationDate: '2024-03-05', description: '' };
+    const { id } = (await page.request('profile.saveRecord', { kind: 'entities', id: null, data: entity })).result;
+    const bad = await page.request('profile.saveRecord', { kind: 'entities', id: null, data: { ...entity, name: '' } });
+    expect(bad).toMatchObject({ ok: false, error: expect.stringContaining('name: Required') });
+    expect((await page.request('profile.records', { kind: 'agents' })).ok).toBe(false);
+    fake.answer = () => undefined;
+    await page.request('profile.deleteRecord', { kind: 'entities', id });
+    expect((await page.request('profile.records', { kind: 'entities' })).result.records).toHaveLength(1);
+    fake.answer = (_t, items) => items[0];
+    await page.request('profile.deleteRecord', { kind: 'entities', id });
+    expect(fake.messages.at(-1)).toContain('"Acme"');
+    expect((await page.request('profile.records', { kind: 'entities' })).result.records).toHaveLength(0);
   });
 
   it('granting workspace trust reloads the page state', async () => {

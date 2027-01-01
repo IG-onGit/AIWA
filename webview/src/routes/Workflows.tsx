@@ -37,21 +37,23 @@ export function WorkflowsPage({ go }: { go: (r: string) => void }) {
     <div className="page">
       <div className="page-head">
         <h1>Workflows</h1>
-        <input
-          className="search"
-          placeholder="Search workflows…"
-          aria-label="Search workflows"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-        <select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
-          <option value="modified">Modified</option>
-          <option value="name">Name</option>
-          <option value="agents">Agent count</option>
-        </select>
-        <button className="primary" onClick={() => void create()}>
-          <Icon name="add" /> New workflow
-        </button>
+        <div className="page-tools">
+          <input
+            className="search"
+            placeholder="Search workflows…"
+            aria-label="Search workflows"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+          <select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
+            <option value="modified">Modified</option>
+            <option value="name">Name</option>
+            <option value="agents">Agent count</option>
+          </select>
+          <button className="primary" onClick={() => void create()}>
+            <Icon name="add" /> New workflow
+          </button>
+        </div>
       </div>
       {!loading && !data?.length ? (
         <Empty icon="type-hierarchy" title="Create your first workflow">

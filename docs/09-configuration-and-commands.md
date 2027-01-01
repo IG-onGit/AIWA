@@ -55,6 +55,7 @@ Created by `rebuild()`. The data-folder watchers use a flat glob on an absolute 
 | -------------------------------------- | ----------- | -------------------------------------------------------------------- |
 | `<data folder>/agents/*.md`            | `agents`    | Webview lists, workflow editor palette, agent editor conflict banner |
 | `<data folder>/workflows/*.json`       | `workflows` | Webview lists, workflow editor conflict banner                       |
+| `<data folder>/profile/*`              | `profile`   | Profile page                                                         |
 | `<project>/.aiwa/sessions/*/chat.json` | `chats`     | Webview chat lists; the tree view                                    |
 
 Events for the same scope are debounced by 250 ms. Run folders are deliberately **not** watched; live run updates come from the engine. Changes made by the extension itself also pass through the watchers, which is why the editors compare `mtime` values before showing a conflict banner.

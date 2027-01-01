@@ -18,7 +18,7 @@ flowchart LR
     WV["Webview · dist/webview<br/>React app"]
   end
   FS[("Open project<br/>.aiwa/sessions/")]
-  DATA[("Global data folder<br/>agents/ workflows/")]
+  DATA[("Global data folder<br/>agents/ workflows/ profile/")]
   CLI["claude -p … (one process per invocation)"]
 
   EXT --> SVC
@@ -82,7 +82,7 @@ flowchart TD
 
 1. Create the `AIWA` output channel (`Logger`) and the `ChatsTreeProvider`.
 2. `rebuild()` - dispose old watchers, create `Services` for the first folder (or `undefined`), rebind the panel, then:
-   - create debounced (250 ms) file watchers for `.aiwa/sessions/*/chat.json` in the project and `agents/*.md`, `workflows/*.json` in the data folder (re-created whenever a `settings` event is emitted); each fires a `changed` event with scope `agents`, `workflows` or `chats` (chats also refresh the tree);
+   - create debounced (250 ms) file watchers for `.aiwa/sessions/*/chat.json` in the project and `agents/*.md`, `workflows/*.json`, `profile/*` in the data folder (re-created whenever a `settings` event is emitted); each fires a `changed` event with scope `agents`, `workflows` or `chats` (chats also refresh the tree);
    - run `chats.markInterrupted()` to repair runs left in `running` by a previous session;
    - run `refreshCli()` in the background (detects the CLI, emits a `cli` event);
    - run `offerLegacyImport()`, which offers once to copy files from the old layout ([§3.7](03-data-model.md#37-import-from-the-old-layout)).

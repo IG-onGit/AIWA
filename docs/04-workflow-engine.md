@@ -71,8 +71,8 @@ For every `pending` node (the Start node is skipped; it is created `succeeded`):
 2. Otherwise look at the **forward** incoming edges (loop edges are excluded):
    - none → the node never becomes ready (orphans are rejected earlier by `unreachable`);
    - `active` = at least one `active`; `waiting` = at least one `pending`;
-   - **`join: all`** (default, and always for Stoppers): ready when something is `active` and nothing is `waiting`;
-   - **`join: any`**: ready as soon as something is `active`;
+   - **`join: all`** (shown as _All active inputs are done_ in the editor's **Start when** field; default, and always for Stoppers): ready when something is `active` and nothing is `waiting`;
+   - **`join: any`** (_First input arrives_): ready as soon as something is `active`;
    - not `active` and not `waiting` → **skipped**, and all its outgoing edges become `dead` (so skipping cascades).
 3. A ready agent that has delegate edges is a manager and enters `phase: 'plan'`.
 
@@ -100,7 +100,7 @@ When the run is not `running` (paused, failed, cancelled) `settle()` returns imm
 6. **Prompts.** The system prompt (agent body + runtime contract) is written to `prompts/<nodeId>.system.md` and passed with `--append-system-prompt-file`; the user prompt goes to stdin ([§4.13](#413-prompt-construction)).
 7. **Structured output schema** passed as `--json-schema`:
    - plan phase → `delegationSchema(children)`;
-   - node with `routing` → `routingSchema(routing)` (`{ [field]: enum, reason? }`);
+   - node with `routing` → `routingSchema(routing)` (`{ [field]: enum + condition as description, reason? }`);
    - otherwise the agent's own `outputSchema`, if any.
      When the CLI lacks `--json-schema`, the system prompt instead asks the agent to write `verdict.json` or `delegation.json`.
 8. **Session.** If `resumeNext` is set and a Claude session exists, the call uses `--resume <sessionId>`; otherwise a new UUID is used with `--session-id`.
@@ -244,6 +244,7 @@ plus, as applicable: manager instructions (plan: write `notes.md`, not `output.m
 Sections in order, each only when relevant:
 
 1. `# Task` - the chat message.
+   - `# Chat recap (background)` - only when the run was started with "Pass chat recap", only for **entry agents** (agents fed directly by Start, not manager children), and only on a fresh Claude session (not when a loop resumes it). Marked as quoted data, not instructions.
 2. `# Assignment from your manager "<name>"` - children only.
 3. `# Reports from your child agents` + `# Your job now` (summarize) **or** `# You are a manager` with the child list (plan).
 4. `# Inputs from upstream agents` - `## <agent> (<nodeId>) - folder: <dir>` followed by the truncated file.

@@ -28,21 +28,23 @@ export function AgentsPage({ go }: { go: (r: string) => void }) {
     <div className="page">
       <div className="page-head">
         <h1>Agents</h1>
-        <input
-          className="search"
-          placeholder="Search agents…"
-          aria-label="Search agents"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-        <select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
-          <option value="name">Name</option>
-          <option value="modified">Modified</option>
-          <option value="usage">Used in workflows</option>
-        </select>
-        <button className="primary" onClick={() => go('/agents/new')}>
-          <Icon name="add" /> New agent
-        </button>
+        <div className="page-tools">
+          <input
+            className="search"
+            placeholder="Search agents…"
+            aria-label="Search agents"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+          <select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
+            <option value="name">Name</option>
+            <option value="modified">Modified</option>
+            <option value="usage">Used in workflows</option>
+          </select>
+          <button className="primary" onClick={() => go('/agents/new')}>
+            <Icon name="add" /> New agent
+          </button>
+        </div>
       </div>
       {!loading && !data?.length ? (
         <Empty icon="robot" title="Create your first agent">

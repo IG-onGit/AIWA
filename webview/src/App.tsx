@@ -9,6 +9,7 @@ import { WorkflowsPage } from './routes/Workflows';
 import { WorkflowEditor } from './routes/WorkflowEditor';
 import { AgentsPage } from './routes/Agents';
 import { AgentEditor } from './routes/AgentEditor';
+import { ProfilePage } from './routes/profile/Profile';
 import { SettingsPage } from './routes/Settings';
 import type { CliStatusDto } from '../../src/shared/protocol';
 
@@ -36,6 +37,8 @@ function CliPill({ cli, onRefresh }: { cli: CliStatusDto; onRefresh: () => void 
   );
 }
 
+const TAB_ICONS = { chat: 'comment-discussion', workflows: 'type-hierarchy', agents: 'robot', profile: 'account' };
+
 export function App() {
   const [route, go] = useRoute();
   const state = useHost('state.get', undefined, ['settings']);
@@ -50,13 +53,13 @@ export function App() {
   if (state.loading || !state.data) return <div className="center muted">{t('loading')}</div>;
   const s = state.data;
   const [, section, arg] = route.split('/');
-  const tab = section === 'workflows' ? 'workflows' : section === 'agents' ? 'agents' : section === 'settings' ? 'settings' : 'chat';
+  const tab = (['workflows', 'agents', 'profile', 'settings'] as const).find((x) => x === section) ?? 'chat';
 
   return (
     <div className="app">
       <header className="topbar">
         <nav role="tablist">
-          {(['chat', 'workflows', 'agents'] as const).map((name) => (
+          {(['chat', 'workflows', 'agents', 'profile'] as const).map((name) => (
             <button
               key={name}
               role="tab"
@@ -64,7 +67,7 @@ export function App() {
               className={tab === name ? 'tab active' : 'tab'}
               onClick={() => go(`/${name}`)}
             >
-              <Icon name={name === 'chat' ? 'comment-discussion' : name === 'workflows' ? 'type-hierarchy' : 'robot'} /> {t(`tab.${name}`)}
+              <Icon name={TAB_ICONS[name]} /> {t(`tab.${name}`)}
             </button>
           ))}
         </nav>
@@ -105,6 +108,8 @@ export function App() {
           ) : (
             <AgentsPage go={go} />
           )
+        ) : tab === 'profile' ? (
+          <ProfilePage view={arg} go={go} state={s} />
         ) : (
           <SettingsPage state={s} />
         )}

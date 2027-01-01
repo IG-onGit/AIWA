@@ -77,6 +77,8 @@ export interface RunState {
   attachments: string[];
   endReached: boolean;
   rerunOf?: string;
+  /** Summary of the chat before this run, handed to the entry agents (frozen at launch). */
+  recap?: string;
 }
 
 export const ACTIVE_NODE: NodeStatus[] = ['queued', 'running', 'delegating', 'waiting_approval'];

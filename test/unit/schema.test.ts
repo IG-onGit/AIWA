@@ -13,6 +13,16 @@ const codes = (w: any, agents = ['a', 'b', 'rev']) =>
 
 describe('agent files', () => {
   const fmText = `---\nname: Researcher\nmodel: opus\neffort: high\n---\n\n${AGENT_BODY_TEMPLATE}`;
+  it('profile access is optional: files without it stay without it', () => {
+    const p = parseAgent('researcher', fmText).agent!;
+    expect(p.frontmatter.permissions.profileAccess).toBeUndefined();
+    expect(serializeAgent(p.frontmatter, p.body)).not.toContain('profileAccess');
+    // unticking the box in the editor sets it to undefined, which must not leave a trace either
+    const off = { ...p.frontmatter, permissions: { ...p.frontmatter.permissions, profileAccess: undefined } };
+    expect(serializeAgent(off, p.body)).not.toContain('profileAccess');
+    const on = { ...p.frontmatter, permissions: { ...p.frontmatter.permissions, profileAccess: 'write' as const } };
+    expect(parseAgent('researcher', serializeAgent(on, p.body)).agent!.frontmatter.permissions.profileAccess).toBe('write');
+  });
   it('parses and round-trips without loss', () => {
     const p = parseAgent('researcher', fmText);
     expect(p.agent?.frontmatter.permissions.preset).toBe('session-reader');

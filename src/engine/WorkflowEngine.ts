@@ -14,6 +14,7 @@ import {
   delegationSchema,
   downstreamClosure,
   incomingForward,
+  isEntryAgent,
   isManager,
   managerChildren,
   managersOf,
@@ -26,6 +27,8 @@ import type { PromptContext } from './prompt';
 export interface EngineConfig {
   runner: AgentRunner;
   projectRoot: string;
+  /** The user's profile folder; undefined while there is none. */
+  profileDir?: () => string | undefined;
   globalConcurrency: () => number;
   timeoutMinutes: () => number;
   sandbox: () => 'auto' | 'required' | 'off';
@@ -49,6 +52,8 @@ export interface StartOptions {
   workflow: Workflow;
   agents: Record<string, Agent>;
   task: string;
+  /** Chat recap for the entry agents (see PromptContext.recap). */
+  recap?: string;
   attachments?: string[];
   attachmentsDir?: string;
   /** Re-run: keep results of nodes outside the downstream closure of `fromNodeId`. */
@@ -121,6 +126,7 @@ export class WorkflowEngine {
       workflowId: wf.id,
       status: 'running',
       task: o.task,
+      ...(o.recap ? { recap: o.recap } : {}),
       startedAt: now(),
       workflow: wf,
       agents: snapshot,
@@ -392,6 +398,7 @@ export class WorkflowEngine {
           agentDir: dir,
           upstreamDirs: feeders.map((f) => f.dir),
           projectRoot: this.cfg.projectRoot,
+          profileDir: this.cfg.profileDir?.(),
           platform: this.cfg.platform ?? process.platform,
           sandbox: this.cfg.sandbox(),
           sandboxAvailable: this.cfg.sandboxAvailable,
@@ -507,6 +514,8 @@ export class WorkflowEngine {
           : [];
       });
     const caps = this.cfg.runner.capabilities;
+    const profileDir = this.cfg.profileDir?.();
+    const profileAccess = fm.permissions.profileAccess ?? 'none';
     const plan = mapPermissions(fm.permissions, {
       agentDir,
       upstreamDirs: [
@@ -517,12 +526,14 @@ export class WorkflowEngine {
       ],
       attachmentsDir: l.opts.attachmentsDir,
       projectRoot: this.cfg.projectRoot,
+      profileDir,
       platform: this.cfg.platform ?? process.platform,
       sandbox: this.cfg.sandbox(),
       sandboxAvailable: this.cfg.sandboxAvailable,
       restrictedFlag: caps.restricted,
     });
     if (plan.refuse) return this.failNode(l, nodeId, { kind: 'other', message: plan.refuse });
+    if (profileAccess !== 'none' && !profileDir) plan.warnings.push('The profile folder was not found, so this agent runs without it.');
     for (const w of plan.warnings) this.cfg.log?.('warn', `[${nodeId}] ${w}`);
     if (plan.warnings.length) ns.warning = plan.warnings.join(' ');
 
@@ -579,11 +590,13 @@ export class WorkflowEngine {
       attachmentsDir: l.opts.attachmentsDir,
       projectReadable: plan.addDirs.includes(this.cfg.projectRoot),
       projectRoot: this.cfg.projectRoot,
+      profile: profileDir && profileAccess !== 'none' ? { dir: profileDir, access: profileAccess } : undefined,
       verdictFile: needsVerdictFile,
       children: mgr ? childInfo : undefined,
       managerName,
       phase,
       reports,
+      recap: state.recap && isEntryAgent(wfg, nodeId) && !(ns.resumeNext && ns.claudeSessionId) ? state.recap : undefined,
     };
     const systemFile = path.join(l.runDir, 'prompts', `${nodeId}.system.md`);
     await fsp.writeFile(systemFile, buildSystemPrompt(agent.body, ctx), 'utf8');

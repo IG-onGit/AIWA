@@ -24,6 +24,7 @@ Created by **[Irakli Gzirishvili](https://github.com/IG-onGit)**
 AIWA is the AI Workflow Admin for Claude Code. Describe each **agent** in a Markdown file, wire agents together on a **canvas**, and launch the workflow from a **chat box**. A deterministic engine runs one `claude -p` process per agent - no LLM "orchestrator" deciding what happens next - and streams everything live into the chat.
 
 - 🧩 **Agents are plain Markdown** (`agents/*.md`), shared by all your projects: name, model, effort, permissions and five mandatory sections. Git-friendly, hand-editable.
+- 👤 **Your profile** (`profile/`): who you are, your entities, jobs, projects and subscriptions, as plain files. Off by default: you choose which agents and which chat messages may use it; otherwise it is blocked.
 - 🕸️ **Visual workflows** (`workflows/*.json`): drag-and-drop canvas with parallel branches, conditional routing, bounded review loops and approval gates.
 - 👥 **Managers & child agents:** hang agents under another agent's bottom port - it plans, delegates, collects their reports (including "I'm blocked"), re-plans, and passes a summary on.
 - ■ **Stop nodes** end the run and can enforce an **output format** (e.g. strict JSON).
@@ -44,9 +45,9 @@ AIWA is the AI Workflow Admin for Claude Code. Describe each **agent** in a Mark
 
 1. Install **AIWA** from the Marketplace / Open VSX (or `code --install-extension aiwa-<version>.vsix` from a [release](https://github.com/IG-onGit/AIWA/releases)).
 2. Open a folder and click the **AIWA** icon in the activity bar - the full page opens next to the chat list.
-3. The first time, choose a **data folder** for your agents and workflows. All projects share it.
+3. The first time, choose a **data folder** for your agents, workflows and profile. All projects share it.
 4. Run **AIWA: Add Example…** and pick one (see [`examples/`](examples/README.md)).
-5. Start a chat → **Run workflow** → describe the task → `Ctrl/Cmd+Enter`.
+5. Start a chat → **Run Workflow** → describe the task → `Ctrl/Cmd+Enter`.
 
 ### Examples
 
@@ -73,7 +74,7 @@ flowchart LR
 
 - **Ports.** Left/top receive input, right passes the result on, bottom connects child agents.
 - **Manager lifecycle.** plan (delegate, notes in `notes.md`) → children run and report → manager is resumed to summarize into `output.md`. A child that fails or writes `blocked.md` hands work back; the manager reassigns, does it itself, or drops it (max 3 rounds).
-- **Everything is files.** Agents and workflows live in one global data folder. Each run lives in the project's `.aiwa/sessions/<chat>/runs/<run>/` with a frozen snapshot of the workflow and agents, per-agent folders, raw logs and `final/` outputs.
+- **Everything is files.** Agents, workflows and your profile live in one global data folder. Each run lives in the project's `.aiwa/sessions/<chat>/runs/<run>/` with a frozen snapshot of the workflow and agents, per-agent folders, raw logs and `final/` outputs.
 
 ## Safety model
 
@@ -103,7 +104,7 @@ User or project settings: `aiwa.autoOpenPanel`, `aiwa.maxConcurrency` (3), `aiwa
 
 **Does it work on Windows / Remote-SSH / WSL?** Yes. The extension runs on the workspace side, so it uses the `claude` installed there.
 
-**Where is my data?** In plain files: agents and workflows in the data folder you choose, chats and runs in the project's `.aiwa/` folder. AIWA offers to add `.aiwa/` to `.gitignore`. No telemetry.
+**Where is my data?** In plain files: agents, workflows and your profile in the data folder you choose (the profile is not encrypted), chats and runs in the project's `.aiwa/` folder. AIWA offers to add `.aiwa/` to `.gitignore`. No telemetry.
 
 **Can I still share agents through a project's repository?** Not automatically: AIWA only loads agents from your data folder, so a downloaded project cannot bring its own. You can keep the data folder itself in a Git repository.
 

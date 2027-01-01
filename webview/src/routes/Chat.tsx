@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Markdown } from '../components/Markdown';
 import { call } from '../bridge';
 import { errMsg, useEvent, useHost, useToast } from '../hooks';
-import { CopyButton, Empty, Icon, ModelSelect, Toast } from '../components/ui';
+import { CopyButton, Empty, Icon, ModelSelect, SpeakButton, Toast } from '../components/ui';
 import { RunCard } from '../components/RunCard';
 import { AskCard } from '../components/AskCard';
 import type { LiveEvents } from '../components/RunCard';
@@ -37,14 +37,40 @@ export function ChatPage({ chatId, go, state }: { chatId?: string; go: (r: strin
   return <Chat id={chatId} go={go} state={state} />;
 }
 
+/** A checkbox of the composer: remembered for each chat, off in a new one. */
+function useChatFlag(key: string): [boolean, (on: boolean) => void] {
+  const [on, setOn] = useState(() => {
+    try {
+      return localStorage.getItem(key) === '1';
+    } catch {
+      return false;
+    }
+  });
+  return [
+    on,
+    (next) => {
+      setOn(next);
+      try {
+        localStorage.setItem(key, next ? '1' : '0');
+      } catch {
+        /* the choice is just not remembered */
+      }
+    },
+  ];
+}
+
 function Chat({ id, go, state }: { id: string; go: (r: string) => void; state: AppState }) {
   const { data, error, setData, reload } = useHost('chats.get', { id }, ['chats'], [id]);
   const workflows = useHost('workflows.list', undefined, ['workflows', 'agents']);
+  const agentList = useHost('agents.list', undefined, ['agents']);
   const [live, setLive] = useState<LiveEvents>({});
   const [stream, setStream] = useState('');
   const [activity, setActivity] = useState('');
-  const [mode, setMode] = useState<'run' | 'chat'>(() => (sessionStorage.getItem(`wf:${id}`) ? 'run' : 'chat'));
+  const [mode, setMode] = useState<'run' | 'agent' | 'chat'>(() => (sessionStorage.getItem(`wf:${id}`) ? 'run' : 'chat'));
   const [wfId, setWfId] = useState<string>(() => sessionStorage.getItem(`wf:${id}`) ?? '');
+  const [agentId, setAgentId] = useState('');
+  const [recap, setRecap] = useChatFlag(`aiwa-recap:${id}`);
+  const [profile, setProfile] = useChatFlag(`aiwa-profile:${id}`);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [title, setTitle] = useState<string | undefined>();
@@ -104,6 +130,10 @@ function Chat({ id, go, state }: { id: string; go: (r: string) => void; state: A
   useEffect(() => {
     if (!wfId && workflows.data?.length) setWfId(workflows.data.find((w) => w.valid)?.id ?? '');
   }, [workflows.data, wfId]);
+  const agents = agentList.data?.filter((a) => a.valid) ?? [];
+  useEffect(() => {
+    if (!agents.some((a) => a.id === agentId)) setAgentId(agents[0]?.id ?? '');
+  }, [agentList.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A chat that no longer exists (deleted while this page was closed, for example): back to "Start a chat".
   useEffect(() => {
@@ -118,7 +148,15 @@ function Chat({ id, go, state }: { id: string; go: (r: string) => void; state: A
     if (!text.trim() || runActive) return;
     setBusy(true);
     try {
-      await call('chats.send', { chatId: id, mode, workflowId: mode === 'run' ? wfId : undefined, text });
+      await call('chats.send', {
+        chatId: id,
+        mode,
+        workflowId: mode === 'run' ? wfId : undefined,
+        agentId: mode === 'agent' ? agentId : undefined,
+        recap: mode !== 'chat' && recap ? true : undefined,
+        profile: mode === 'chat' && profile ? true : undefined,
+        text,
+      });
       setText('');
       sessionStorage.removeItem(`wf:${id}`);
       reload();
@@ -145,6 +183,15 @@ function Chat({ id, go, state }: { id: string; go: (r: string) => void; state: A
     void attach(uris.map((u) => decodeURIComponent(new URL(u).pathname.replace(/^\/([A-Za-z]:)/, '$1'))));
   };
   const workflowReady = mode === 'run' ? !!wf?.valid && wf.issueCount === 0 : true;
+  const runnable = mode === 'run' ? !!wfId : mode === 'agent' ? !!agentId : true;
+  const recapBox = (
+    <label
+      className="check inline"
+      title="Gives the first agents a summary of this chat so far. It is written with the model and effort selected at the top of the chat, and only brought up to date with what is new."
+    >
+      <input type="checkbox" checked={recap} disabled={runActive || busy} onChange={(e) => setRecap(e.target.checked)} /> Pass chat recap
+    </label>
+  );
 
   return (
     <div className="chat" onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
@@ -198,14 +245,16 @@ function Chat({ id, go, state }: { id: string; go: (r: string) => void; state: A
           switch (m.type) {
             case 'user_message':
               return (
-                <div key={m.id} data-mid={m.id} className="msg user">
+                <div key={m.id} data-mid={m.id} className="msg user has-speak">
+                  <SpeakButton text={String(m.text)} />
                   <CopyButton text={String(m.text)} />
                   <Markdown>{String(m.text)}</Markdown>
                 </div>
               );
             case 'assistant_message':
               return (
-                <div key={m.id} data-mid={m.id} className={`msg assistant ${m.error ? 'err' : ''}`}>
+                <div key={m.id} data-mid={m.id} className={`msg assistant has-speak ${m.error ? 'err' : ''}`}>
+                  <SpeakButton text={String(m.text)} />
                   <CopyButton text={String(m.text)} />
                   <Markdown>{String(m.text)}</Markdown>
                 </div>
@@ -215,7 +264,8 @@ function Chat({ id, go, state }: { id: string; go: (r: string) => void; state: A
                 <div key={m.id} data-mid={m.id} className="msg assistant result">
                   <CopyButton text={String(m.text)} />
                   <div className="muted small">
-                    <Icon name="pass-filled" /> Result of <code>{String(m.workflowId)}</code>
+                    <Icon name="pass-filled" /> Result of {m.agentId ? 'agent ' : ''}
+                    <code>{String(m.agentName ?? m.workflowId)}</code>
                     {m.warning ? (
                       <span className="badge yellow" title={String(m.warning)}>
                         warning
@@ -232,7 +282,8 @@ function Chat({ id, go, state }: { id: string; go: (r: string) => void; state: A
                   <div className="msg user">
                     <CopyButton text={String(m.task ?? '')} />
                     <div className="muted small">
-                      Run workflow <code>{String(m.workflowId)}</code>
+                      {m.agentId ? 'Run Agent' : 'Run Workflow'} <code>{String(m.agentName ?? m.workflowId)}</code>
+                      {m.recap ? ' · with chat recap' : ''}
                     </div>
                     <Markdown>{String(m.task ?? '')}</Markdown>
                   </div>
@@ -314,7 +365,9 @@ function Chat({ id, go, state }: { id: string; go: (r: string) => void; state: A
               ? 'A workflow is running. You can write again when it finishes.'
               : mode === 'run'
                 ? 'Describe the task for the workflow… (Ctrl/Cmd+Enter to run)'
-                : 'Message Claude… (Ctrl/Cmd+Enter to send)'
+                : mode === 'agent'
+                  ? 'Describe the task for the agent… (Ctrl/Cmd+Enter to run)'
+                  : 'Message Claude… (Ctrl/Cmd+Enter to send)'
           }
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -324,6 +377,19 @@ function Chat({ id, go, state }: { id: string; go: (r: string) => void; state: A
         />
         <div className="row between">
           <div className="row grow">
+            {mode === 'agent' && (
+              <>
+                <select aria-label="Agent" value={agentId} disabled={runActive} onChange={(e) => setAgentId(e.target.value)}>
+                  {!agents.length && <option value="">No agents</option>}
+                  {agents.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+                </select>
+                {recapBox}
+              </>
+            )}
             {mode === 'run' && (
               <>
                 <select aria-label="Workflow" value={wfId} disabled={runActive} onChange={(e) => setWfId(e.target.value)}>
@@ -335,31 +401,46 @@ function Chat({ id, go, state }: { id: string; go: (r: string) => void; state: A
                     </option>
                   ))}
                 </select>
+                {recapBox}
                 <span className="muted small">{wf && !workflowReady ? "Fix the workflow's validation errors before running." : ''}</span>
               </>
             )}
             {mode === 'chat' && (
-              <select
-                aria-label="Permissions"
-                title={`What Claude may do in this project without asking: ${MODES.find((m) => m.value === data.chat.freeChat.permissionMode)?.hint ?? ''}`}
-                value={data.chat.freeChat.permissionMode}
-                onChange={(e) => {
-                  const permissionMode = e.target.value as (typeof MODES)[number]['value'];
-                  patch((d) => ({ ...d, chat: { ...d.chat, freeChat: { ...d.chat.freeChat, permissionMode } } }));
-                  void call('chats.setFree', {
-                    chatId: id,
-                    model: data.chat.freeChat.model,
-                    effort: data.chat.freeChat.effort,
-                    permissionMode,
-                  });
-                }}
-              >
-                {MODES.map((m) => (
-                  <option key={m.value} value={m.value} title={m.hint}>
-                    {m.label}
-                  </option>
-                ))}
-              </select>
+              <>
+                <select
+                  aria-label="Permissions"
+                  title={`What Claude may do in this project without asking: ${MODES.find((m) => m.value === data.chat.freeChat.permissionMode)?.hint ?? ''}`}
+                  value={data.chat.freeChat.permissionMode}
+                  onChange={(e) => {
+                    const permissionMode = e.target.value as (typeof MODES)[number]['value'];
+                    patch((d) => ({ ...d, chat: { ...d.chat, freeChat: { ...d.chat.freeChat, permissionMode } } }));
+                    void call('chats.setFree', {
+                      chatId: id,
+                      model: data.chat.freeChat.model,
+                      effort: data.chat.freeChat.effort,
+                      permissionMode,
+                    });
+                  }}
+                >
+                  {MODES.map((m) => (
+                    <option key={m.value} value={m.value} title={m.hint}>
+                      {m.label}
+                    </option>
+                  ))}
+                </select>
+                <label
+                  className="check inline"
+                  title="Lets Claude read the files of your Profile page (not change them) for the messages you send while this is ticked."
+                >
+                  <input type="checkbox" checked={profile} disabled={runActive || busy} onChange={(e) => setProfile(e.target.checked)} />{' '}
+                  Use my profile
+                </label>
+              </>
+            )}
+            {busy && recap && mode !== 'chat' && (
+              <span className="muted small working note-row">
+                <Icon name="loading" spin /> Summarising the chat…
+              </span>
             )}
             {runActive && (
               <span className="muted small working">
@@ -372,12 +453,21 @@ function Chat({ id, go, state }: { id: string; go: (r: string) => void; state: A
             <div className="seg" role="radiogroup" aria-label="Mode">
               <button
                 role="radio"
+                aria-checked={mode === 'agent'}
+                className={mode === 'agent' ? 'active' : ''}
+                disabled={runActive}
+                onClick={() => setMode('agent')}
+              >
+                Run Agent
+              </button>
+              <button
+                role="radio"
                 aria-checked={mode === 'run'}
                 className={mode === 'run' ? 'active' : ''}
                 disabled={runActive}
                 onClick={() => setMode('run')}
               >
-                Run workflow
+                Run Workflow
               </button>
               <button
                 role="radio"
@@ -386,7 +476,7 @@ function Chat({ id, go, state }: { id: string; go: (r: string) => void; state: A
                 disabled={runActive}
                 onClick={() => setMode('chat')}
               >
-                Chat with Claude
+                Run Message
               </button>
             </div>
             <button disabled={runActive} onClick={() => void attach()}>
@@ -399,10 +489,10 @@ function Chat({ id, go, state }: { id: string; go: (r: string) => void; state: A
             ) : (
               <button
                 className="primary"
-                disabled={runActive || busy || !text.trim() || !workflowReady || (mode === 'run' && !wfId) || (mode === 'chat' && freeBusy)}
+                disabled={runActive || busy || !text.trim() || !workflowReady || !runnable || (mode === 'chat' && freeBusy)}
                 onClick={() => void send()}
               >
-                <Icon name={mode === 'run' ? 'play' : 'send'} /> {mode === 'run' ? 'Run' : 'Send'}
+                <Icon name={mode === 'chat' ? 'send' : 'play'} /> {mode === 'chat' ? 'Send' : 'Run'}
               </button>
             )}
           </div>

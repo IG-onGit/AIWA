@@ -46,7 +46,8 @@ function MiniGraph({ run }: { run: RunState }) {
     return { x: n.position.x - minX + 10, y: n.position.y - minY + 10, w: width(n.type) };
   };
   return (
-    <svg className="mini" viewBox={`0 0 ${W + 20} ${H + 20}`} role="img" aria-label="Run graph">
+    // Natural size (1 unit = 1 px), shrunk only when the card is narrower: a small graph must not blow its blocks up.
+    <svg className="mini" viewBox={`0 0 ${W + 20} ${H + 20}`} style={{ width: W + 20 }} role="img" aria-label="Run graph">
       {run.workflow.edges.map((e) => {
         const a = p(e.source),
           b = p(e.target);
@@ -69,7 +70,7 @@ function MiniGraph({ run }: { run: RunState }) {
           <g key={n.id} className={`mnode st-${run.nodes[n.id]?.status}`}>
             <rect x={q.x} y={q.y} width={q.w} height={32} rx={7} />
             <text x={q.x + q.w / 2} y={q.y + 20} textAnchor="middle">
-              {n.type === 'agent' ? run.agents[n.agentId]?.frontmatter.name.slice(0, 16) : n.type === 'end' ? 'stopper' : n.type}
+              {n.type === 'agent' ? run.agents[n.agentId]?.frontmatter.name.slice(0, 16) : n.type === 'end' ? 'Stop' : 'Start'}
             </text>
           </g>
         );
@@ -300,8 +301,12 @@ export function RunCard({
     { ms: 0, turns: 0, cost: 0 },
   );
   const order = run.workflow.nodes.map((n) => n.id);
+  // A finished run folds into one row. The user's own toggle wins over that default, so it also folds when it ends.
+  const finished = run.status === 'succeeded' || run.status === 'failed' || run.status === 'cancelled';
+  const [userOpen, setUserOpen] = useState<boolean | undefined>(undefined);
+  const open = userOpen ?? !finished;
   return (
-    <section className={`runcard st-${run.status}`} aria-label={`Run ${run.id}`}>
+    <section className={`runcard st-${run.status}${open ? '' : ' folded'}`} aria-label={`Run ${run.id}`}>
       <div className="row between">
         <h3>
           <Icon name="type-hierarchy" /> {run.workflow.name} <span className={`badge st-${run.status}`}>{run.status}</span>
@@ -324,19 +329,32 @@ export function RunCard({
           <button onClick={() => void call('runs.openFolder', { chatId, runId: run.id })}>
             <Icon name="folder-opened" /> Open run folder
           </button>
+          <button
+            className="icon-btn"
+            aria-expanded={open}
+            aria-label={open ? 'Collapse run' : 'Expand run'}
+            title={open ? 'Collapse' : 'Expand'}
+            onClick={() => setUserOpen(!open)}
+          >
+            <Icon name={open ? 'chevron-up' : 'chevron-down'} />
+          </button>
         </div>
       </div>
       {run.error && <div className="err small">{run.error}</div>}
-      <MiniGraph run={run} />
-      <ul className="nlist">
-        {order.map((id) => (
-          <NodeRow key={id} run={run} chatId={chatId} nodeId={id} events={live[`${run.id}:${id}`] ?? []} onError={onError} go={go} />
-        ))}
-      </ul>
-      <div className="muted small">
-        {run.totalAgentRuns} agent invocation(s) · {fmtMs(total.ms)} · {total.turns} turns
-        {total.cost ? ` · est. $${total.cost.toFixed(3)} (CLI estimate, not a bill)` : ''}
-      </div>
+      {open && (
+        <>
+          <MiniGraph run={run} />
+          <ul className="nlist">
+            {order.map((id) => (
+              <NodeRow key={id} run={run} chatId={chatId} nodeId={id} events={live[`${run.id}:${id}`] ?? []} onError={onError} go={go} />
+            ))}
+          </ul>
+          <div className="muted small">
+            {run.totalAgentRuns} agent invocation(s) · {fmtMs(total.ms)} · {total.turns} turns
+            {total.cost ? ` · est. $${total.cost.toFixed(3)} (CLI estimate, not a bill)` : ''}
+          </div>
+        </>
+      )}
     </section>
   );
 }

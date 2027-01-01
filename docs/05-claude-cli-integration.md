@@ -40,23 +40,23 @@ AIWA never calls an HTTP API. For every agent invocation it starts one non-inter
 
 `capabilitiesFromHelp(helpText, version)` marks a feature available when its flag appears in `--help` (matching `--flag` at a word boundary; the compact form `--append-system-prompt[-file]` is also recognized).
 
-| Capability               | Flag                          | Used for                                       | If absent                                                             |
-| ------------------------ | ----------------------------- | ---------------------------------------------- | --------------------------------------------------------------------- |
-| `jsonSchema`             | `--json-schema`               | Routing verdicts, delegation, `outputSchema`   | Falls back to `verdict.json` / `delegation.json` written by the agent |
-| `restricted`             | `--restricted`                | Confine file tools when shell is off           | Not passed; deny/allow rules and `--add-dir` are the only confinement |
-| `permissionPrompts`      | `--permission-prompts`        | `none`: never wait for an answer               | Not passed; an unanswerable prompt may block a run                    |
-| `appendSystemPromptFile` | `--append-system-prompt-file` | Delivers the agent's body and runtime contract | Run refused by `DynamicRunner`                                        |
-| `maxTurns`               | `--max-turns`                 | `limits.maxTurns`                              | Per-agent turn limits are not enforced                                |
-| `settings`               | `--settings`                  | Folder write rules and sandbox config          | Run refused by `DynamicRunner`                                        |
-| `dontAsk`                | `--permission-mode dontAsk`   | Refuse everything not explicitly allowed       | Run refused by `DynamicRunner`                                        |
-| `settingSources`         | `--setting-sources`           | Isolation from project/local settings          | Not passed                                                            |
-| `strictMcpConfig`        | `--strict-mcp-config`         | No MCP servers unless the user opts in         | Not passed                                                            |
-| `disableSlashCommands`   | `--disable-slash-commands`    | No skills/commands unless the user opts in     | Not passed                                                            |
-| `addDir`                 | `--add-dir`                   | Read access to upstream, attachments, project  | Not passed                                                            |
-| `tools`                  | `--tools`                     | Exact built-in tool set                        | Not passed; only the allow/deny lists apply                           |
-| `effort`                 | `--effort`                    | Reasoning effort                               | Ignored                                                               |
-| `name`                   | `--name`                      | Session label `aiwa:<run>:<node>`              | Omitted                                                               |
-| `includePartialMessages` | `--include-partial-messages`  | Token-level streaming text                     | Only whole assistant messages stream                                  |
+| Capability               | Flag                          | Used for                                                  | If absent                                                             |
+| ------------------------ | ----------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------- |
+| `jsonSchema`             | `--json-schema`               | Routing verdicts, delegation, `outputSchema`              | Falls back to `verdict.json` / `delegation.json` written by the agent |
+| `restricted`             | `--restricted`                | Confine file tools when shell is off                      | Not passed; deny/allow rules and `--add-dir` are the only confinement |
+| `permissionPrompts`      | `--permission-prompts`        | `none`: never wait for an answer                          | Not passed; an unanswerable prompt may block a run                    |
+| `appendSystemPromptFile` | `--append-system-prompt-file` | Delivers the agent's body and runtime contract            | Run refused by `DynamicRunner`                                        |
+| `maxTurns`               | `--max-turns`                 | `limits.maxTurns`                                         | Per-agent turn limits are not enforced                                |
+| `settings`               | `--settings`                  | Folder write rules and sandbox config                     | Run refused by `DynamicRunner`                                        |
+| `dontAsk`                | `--permission-mode dontAsk`   | Refuse everything not explicitly allowed                  | Run refused by `DynamicRunner`                                        |
+| `settingSources`         | `--setting-sources`           | Isolation from project/local settings                     | Not passed                                                            |
+| `strictMcpConfig`        | `--strict-mcp-config`         | No MCP servers unless the user opts in                    | Not passed                                                            |
+| `disableSlashCommands`   | `--disable-slash-commands`    | No skills/commands unless the user opts in                | Not passed                                                            |
+| `addDir`                 | `--add-dir`                   | Read access to upstream, attachments, project             | Not passed                                                            |
+| `tools`                  | `--tools`                     | Not passed for agents (full toolset, deny rules limit it) | n/a                                                                   |
+| `effort`                 | `--effort`                    | Reasoning effort                                          | Ignored                                                               |
+| `name`                   | `--name`                      | Session label `aiwa:<run>:<node>`                         | Omitted                                                               |
+| `includePartialMessages` | `--include-partial-messages`  | Token-level streaming text                                | Only whole assistant messages stream                                  |
 
 `FEATURE_HINTS` (shown in **Settings → Claude Code CLI**) covers only `jsonSchema`, `restricted`, `permissionPrompts` and `maxTurns`.
 
@@ -76,7 +76,6 @@ claude -p --output-format stream-json --verbose
        [--name aiwa:<runId>:<nodeId>]
        [--add-dir <dir>…]
        --permission-mode dontAsk
-       [--tools <comma list>]
        [--allowedTools <…>]  [--disallowedTools <…>]
        [--restricted]
        [--permission-prompts none]

@@ -39,9 +39,7 @@ describe('workflow generator', () => {
   });
 
   it('lists agents in the prompt', () => {
-    expect(buildWorkflowPrompt('x', [{ id: 'editor', name: 'Editor', description: 'edits', model: 'm', tags: [] }])).toContain(
-      'id: editor',
-    );
+    expect(buildWorkflowPrompt('x', [{ id: 'editor', name: 'Editor', description: 'edits', model: 'm' }])).toContain('id: editor');
   });
 
   it('sends the current workflow when editing', () => {

@@ -16,7 +16,6 @@ export const GeneratedAgentSchema = z.object({
   description: z.string().default(''),
   model: z.string().default(DEFAULT_MODEL),
   effort: z.enum(EFFORT_LEVELS).default(DEFAULT_EFFORT),
-  tags: z.array(z.string()).default([]),
   color: z
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/)
@@ -54,7 +53,6 @@ Reply with ONE JSON object and nothing else (no prose, no code fence) with exact
 - "description": one sentence
 - "model": one of: ${models}
 - "effort": one of: ${EFFORT_LEVELS.join(', ')}  (low = simple, max = very hard tasks)
-- "tags": array of 1-4 short lowercase tags
 - "color": hex colour like "#4F7DF3"
 - "maxTurns": integer, 10-100
 - "timeoutMinutes": integer, 5-120
